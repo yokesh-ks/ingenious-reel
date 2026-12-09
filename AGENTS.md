@@ -2,15 +2,26 @@
 
 ## Project overview
 
-Ingenious Reel is a Rust CLI tool for compositing animated video reels from
-JSON scene descriptions. It encodes H.264 video natively via `ffmpeg-next`
-(no intermediate PNG files), supports layered text, image and background
-elements, visual effects (blur, glow, particles, vignette), and an
-audio-mux second pass.
+Ingenious Reel is a local-first, open-source video intelligence and
+animation platform built primarily in Rust.
 
-Binaries: `renderer` (renders a JSON config to MP4), `planner` (generates a
-JSON scene plan), `compare` (diffs two rendered frames). The library crate
-`ingenious_reel` is the shared layer for all three.
+**Video Intelligence Platform** — downloads, transcribes, analyses, and
+understands videos using five skill interfaces: `video-downloader`,
+`video-transcriber`, `video-analyzer`, `video-intelligence`, and
+`video-orchestrator`. All processing runs on-device; designed for 4 GB RAM.
+Core architecture: Rust modular monolith, Tokio async runtime, SQLite
+(sqlx) for run metadata, ffmpeg-next + yt-dlp for media, whisper-rs /
+sherpa-rs / transcribe-rs for local STT (pending Phase 4 benchmark).
+
+**Animation Renderer** — renders `config.json` scene descriptions to H.264
+MP4 natively via `ffmpeg-next`. No intermediate PNG files.
+
+Binaries: `renderer` (config.json → MP4), `planner` (analysis.json →
+config.json scaffold), `compare` (SSIM frame diff). The library crate
+`ingenious_reel` is the shared layer.
+
+Design documentation lives in `memory/`: PRD, roadmap, research findings,
+ADRs, and captured ideas.
 
 ## Principles
 
@@ -77,12 +88,24 @@ src/
     renderer.rs       — main binary: ffmpeg-next encoding pipeline
     planner.rs        — JSON scene plan generator (regex colour parsing)
     compare.rs        — frame diff binary
+  [planned] orchestrator/  — agentic workflow DAG (petgraph)
+  [planned] skills/        — 5 skill capability interfaces
+  [planned] downloader/    — yt-dlp subprocess wrapper
+  [planned] transcriber/   — whisper-rs / sherpa-rs STT
+  [planned] analyzer/      — ffmpeg frames, scene detection, dedup
+  [planned] intelligence/  — summaries, chapters, reports
+  [planned] infrastructure/— SQLite (sqlx), filesystem, model manager
 scripts/
   install-deps.sh     — macOS + Linux dependency installer
   install-deps.ps1    — Windows PowerShell dependency installer
-Cargo.toml            — dependencies (serde, image, ffmpeg-next, thiserror, …)
+memory/
+  PRD.md              — product requirements (v0.3, Rust-first)
+  roadmap/phases.md   — implementation roadmap and milestones
+  research/           — STT comparison, reference analysis, Rust ecosystem
+  architecture/       — ADR-001 through ADR-004
+  ideas/              — captured ideas and future directions
+Cargo.toml            — dependencies (serde, image, ffmpeg-next, tokio, sqlx…)
 config.json           — example render configuration
-PRD.md                — product requirements
 README.md
 output/               — git-ignored; baseline files and scratchpad
 .agents/skills/       — project skills (all agents)
@@ -104,6 +127,7 @@ macOS/Linux to install system FFmpeg headers needed by `ffmpeg-next`.
 | `cargo test` | Run all tests |
 | `cargo test <name>` | Run one test by name |
 | `./target/debug/renderer -c config.json -o out/test.mp4` | Smoke-test a render |
+| `cargo bench` | Run Criterion benchmarks (once implemented) |
 
 **All four checks must pass before saying work is done:**
 

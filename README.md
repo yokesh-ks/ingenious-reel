@@ -1,112 +1,93 @@
 # Ingenious Reel
 
-A local-first, open-source video intelligence and animation platform.
+A local-first, open-source video intelligence and animation platform, built in Rust.
 
-Two complementary subsystems:
+**Video Intelligence Platform** — downloads, transcribes, analyses, and understands videos. Runs entirely on-device, no paid APIs, designed for 4 GB RAM devices.
 
-- **Video Intelligence Platform** — Python agentic system: download, transcribe, analyse, and understand videos. Runs locally with no paid APIs. Designed for 4 GB RAM devices.
-- **Rust Renderer** — config-driven H.264 renderer: compose scenes from `config.json` and encode natively to MP4. No Python required.
-
-Together they form an end-to-end pipeline: ingest a reference video, extract its structure, and produce a fully customisable animation.
+**Animation Renderer** — renders `config.json` scene descriptions to H.264 MP4. No Python required. Single `cargo build`.
 
 ---
 
-## Full pipeline
+## Pipeline
 
 ```
 Video URL
-    ↓  video-intelligence platform
-Download  →  Transcribe  →  Analyse  →  Intelligence report
     ↓
-analysis.json + config.json scaffold
-    ↓  rust renderer
-render + compare
+video-orchestrator                    plan the workflow
     ↓
-output.mp4
+video-downloader                      yt-dlp → video + metadata.json
+    ↓
+video-transcriber                     whisper-rs → transcript.json + .vtt
+    ↓
+video-analyzer                        ffmpeg frames → scene data
+    ↓
+video-intelligence                    report.md + analysis.json
+    ↓
+planner (Rust)                        analysis.json → config.json scaffold
+    ↓
+renderer (Rust)                       config.json → MP4
+    ↓
+compare (Rust)                        SSIM diff against reference
 ```
 
 ---
 
 ## Requirements
 
-### Rust renderer
-
 ```bash
 # macOS
-brew install rust ffmpeg pkgconf
+brew install rust ffmpeg pkgconf yt-dlp
 
-# Linux
-sudo apt install ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswscale-dev pkg-config
+# Linux (Debian/Ubuntu)
+sudo apt install build-essential ffmpeg libavcodec-dev libavformat-dev \
+  libavutil-dev libswscale-dev libswresample-dev pkg-config
+pip install yt-dlp
 
 # Windows — see scripts/install-deps.ps1
 ```
 
-### Video Intelligence Platform
-
-```bash
-# System: Python 3.10+, ffmpeg, yt-dlp
-brew install python ffmpeg yt-dlp     # macOS
-sudo apt install python3 ffmpeg       # Linux, then: pip install yt-dlp
-```
-
 ---
 
-## Build (Rust)
+## Build
 
 ```bash
 cargo build --release
 ```
 
-Binaries in `target/release/`: `renderer`, `planner`, `compare`.
-
----
-
-## Setup (Python)
-
-```bash
-cd video-intelligence
-python setup.py          # detects hardware, installs dependencies, downloads STT model
-```
-
-The setup script selects the appropriate `faster-whisper` model for the available RAM automatically:
-
-| Available RAM | Model | Peak usage |
-|---|---|---|
-| < 5 GB | tiny / int8 | ≈ 400 MB |
-| 5–12 GB | small / int8 | ≈ 1.5 GB |
-| > 12 GB | medium / int8 | ≈ 3 GB |
-
-Override with `--model tiny|base|small|medium|large`.
+All binaries in `target/release/`: `ingenious-reel` (main CLI), `renderer`, `planner`, `compare`.
 
 ---
 
 ## Quickstart
 
-### Download and transcribe a video
+### Transcribe a video
 
 ```bash
-cd video-intelligence
-python scripts/orchestrator/orchestrate.py \
+ingenious-reel orchestrate \
   --url "https://youtube.com/watch?v=EXAMPLE" \
   --workflow transcribe
+# → runs/{run-id}/transcript/transcript.vtt
 ```
 
-Output: `runs/{run-id}/transcript/transcript.vtt`
-
-### Full analysis
+### Full analysis and report
 
 ```bash
-python scripts/orchestrator/orchestrate.py \
+ingenious-reel orchestrate \
   --url "https://youtube.com/watch?v=EXAMPLE" \
   --workflow full
+# → runs/{run-id}/report/report.md
 ```
-
-Output: `runs/{run-id}/report/report.md`
 
 ### Resume an interrupted run
 
 ```bash
-python scripts/orchestrator/orchestrate.py --resume {run-id}
+ingenious-reel orchestrate --resume {run-id}
+```
+
+### List all runs
+
+```bash
+ingenious-reel runs list
 ```
 
 ### Render from a config
@@ -122,7 +103,7 @@ python scripts/orchestrator/orchestrate.py --resume {run-id}
 ./target/release/planner --stub --output config.json
 ```
 
-### Generate a config from an analysis
+### Generate config from an analysis
 
 ```bash
 ./target/release/planner analysis.json --output config.json
@@ -151,46 +132,40 @@ ingenious-reel/
 │   ├── config.rs              # Serde config models + ConfigError (thiserror)
 │   ├── easing.rs              # 11 easing functions
 │   ├── layers/
-│   │   ├── background.rs      # Solid / gradient / image backgrounds
-│   │   ├── text.rs            # Text rendering (ab_glyph, lazy font cache)
-│   │   └── image_layer.rs     # PNG/JPEG alpha compositing
+│   │   ├── background.rs
+│   │   ├── text.rs            # ab_glyph, lazy font cache
+│   │   └── image_layer.rs
 │   ├── effects/
-│   │   ├── glow.rs            # Gaussian bloom
-│   │   ├── blur.rs            # Motion blur
-│   │   └── particles.rs       # Deterministic particle system
+│   │   ├── glow.rs
+│   │   ├── blur.rs
+│   │   └── particles.rs
 │   └── bin/
-│       ├── renderer.rs        # CLI: config.json → MP4 (ffmpeg-next)
-│       ├── planner.rs         # CLI: analysis.json / stub → config.json
-│       └── compare.rs         # CLI: SSIM frame comparison
-├── config.json                # Working example config
+│       ├── renderer.rs        # config.json → MP4 (ffmpeg-next)
+│       ├── planner.rs         # analysis.json / stub → config.json
+│       └── compare.rs         # SSIM frame comparison
+│
+├── [planned] src/orchestrator/     # agentic workflow DAG (petgraph)
+├── [planned] src/skills/           # 5 skill capability interfaces
+├── [planned] src/downloader/       # yt-dlp subprocess wrapper
+├── [planned] src/transcriber/      # whisper-rs / sherpa-rs STT
+├── [planned] src/analyzer/         # ffmpeg frames, scene detection, dedup
+├── [planned] src/intelligence/     # summaries, chapters, reports
+├── [planned] src/infrastructure/   # SQLite (sqlx), filesystem, model manager
+│
+├── config.json                # working example render config
 ├── scripts/
 │   ├── install-deps.sh        # macOS + Linux dep installer
 │   └── install-deps.ps1       # Windows dep installer
 │
-├── video-intelligence/
-│   ├── skills/
-│   │   ├── video-downloader/SKILL.md
-│   │   ├── video-transcriber/SKILL.md
-│   │   ├── video-analyzer/SKILL.md
-│   │   ├── video-intelligence/SKILL.md
-│   │   └── video-orchestrator/SKILL.md
-│   ├── scripts/
-│   │   ├── core/              # config, hardware, run_manager, logger, model_manager
-│   │   ├── download/          # download.py, metadata.py, validate.py
-│   │   ├── transcribe/        # audio.py, transcribe.py, subtitle.py
-│   │   ├── analyze/           # frames.py, scene.py
-│   │   ├── intelligence/      # summarize.py, chapters.py, qa.py, report.py
-│   │   └── orchestrator/      # orchestrate.py, planner.py, executor.py
-│   ├── tests/
-│   ├── pyproject.toml
-│   └── setup.py
+├── memory/                    # design documentation
+│   ├── PRD.md                 # product requirements
+│   ├── roadmap/phases.md      # implementation roadmap
+│   ├── research/              # STT comparison, reference analysis, Rust ecosystem
+│   ├── architecture/          # ADRs (ADR-001 through ADR-004)
+│   └── ideas/                 # captured ideas and future directions
 │
 ├── .agents/skills/            # development workflow skills
-│   ├── workspace-setup/
-│   ├── verify-before-done/
-│   ├── systematic-debugging/
-│   ├── write-commit/
-│   └── change-review/
+├── .claude/skills/            # symlinks to .agents/skills/
 ├── AGENTS.md
 └── CLAUDE.md
 ```
@@ -199,14 +174,14 @@ ingenious-reel/
 
 ## Skills
 
-### Platform skills (invoke to process videos)
+### Platform skills (invoke via `ingenious-reel orchestrate`)
 
-| Skill | Invoke when |
+| Skill | Capability |
 |---|---|
-| `video-orchestrator` | Any video processing request |
+| `video-orchestrator` | Any video processing request — entry point |
 | `video-downloader` | Download only |
 | `video-transcriber` | Transcription only |
-| `video-analyzer` | Frame extraction / scene analysis |
+| `video-analyzer` | Frame extraction and scene analysis |
 | `video-intelligence` | Summarisation, chapters, Q&A, reports |
 
 ### Development workflow skills
@@ -218,6 +193,64 @@ ingenious-reel/
 | `systematic-debugging` | Build failure, panic, unexpected output |
 | `write-commit` | Staging and committing |
 | `change-review` | Before merging non-trivial changes |
+
+---
+
+## Rust crate dependencies
+
+### Foundation
+
+| Crate | Purpose |
+|---|---|
+| `tokio` | Async runtime |
+| `clap` | CLI |
+| `serde` / `serde_json` | Serialisation |
+| `toml` | Configuration |
+| `anyhow` + `thiserror` | Error handling |
+| `tracing` + `tracing-subscriber` | Structured logging |
+| `sqlx` | SQLite for run metadata |
+| `uuid` | Run identifiers |
+| `chrono` | Timestamps |
+| `rayon` | CPU parallelism |
+| `sysinfo` | Hardware detection |
+| `indicatif` | Progress bars |
+| `petgraph` | Workflow dependency graph |
+| `backoff` | Exponential retry |
+
+### Media
+
+| Crate | Purpose |
+|---|---|
+| `ffmpeg-next` | FFmpeg bindings — encoding, audio extraction, frames |
+| `image` + `imageproc` | Frame I/O, pixel ops |
+| `ab_glyph` | TTF/OTF font rasterisation (renderer) |
+| `symphonia` | Pure Rust audio decoding (evaluate) |
+
+### Speech-to-text (pending Phase 4 benchmark)
+
+| Crate | Backend |
+|---|---|
+| `whisper-rs` | whisper.cpp |
+| `sherpa-rs` | sherpa-onnx |
+| `transcribe-rs` | Multi-engine unified interface |
+
+### AI and intelligence
+
+| Crate | Purpose |
+|---|---|
+| `ort` | ONNX Runtime — model inference |
+| `fastembed` | Local embeddings for semantic search |
+| `llama-cpp-2` | Local LLM for summaries and Q&A (optional) |
+| `tantivy` | Full-text search over transcripts |
+
+### Renderer-specific
+
+| Crate | Purpose |
+|---|---|
+| `regex` | Hex colour validation |
+| `bitflags` | `RenderFlags` bitmask |
+| `rand` | Seeded RNG for particle system |
+| `once_cell` | Lazy global font cache |
 
 ---
 
@@ -234,12 +267,10 @@ ingenious-reel/
 | `scenes[].id` | `string` | Unique scene identifier |
 | `scenes[].duration_s` | `float` | Scene length in seconds |
 | `scenes[].background.type` | `solid\|gradient\|image` | Background type |
-| `scenes[].background.colors` | `[hex, …]` | Gradient stops |
 | `scenes[].layers[].type` | `text\|image` | Layer type |
 | `effects.particles.enabled` | `bool` | Enable particle system |
 | `effects.glow.enabled` | `bool` | Enable global glow |
 | `effects.vignette` | `0–1` | Vignette strength |
-| `scenes[].transition_in` | `none\|fade` | Transition from previous scene |
 
 **Animation types:** `none` `fade_in` `slide_up` `slide_down` `slide_left` `slide_right`
 
@@ -247,46 +278,35 @@ ingenious-reel/
 
 ---
 
-## Rust crate dependencies
-
-| Crate | Purpose |
-|---|---|
-| `ffmpeg-next` | Native H.264 encoding; RGBA→YUV420P scaling |
-| `image` + `imageproc` | Frame I/O, pixel ops, Gaussian blur |
-| `ab_glyph` | TTF/OTF font rasterisation |
-| `serde` / `serde_json` | Config parsing and serialisation |
-| `clap` | CLI argument parsing |
-| `rayon` | Parallel computation |
-| `rand` | Seeded RNG for particle system |
-| `thiserror` | Typed `ConfigError` |
-| `once_cell` | Lazy global font cache; lazy hex-colour regex |
-| `regex` | Hex colour validation |
-| `bitflags` | `RenderFlags` bitmask |
-| `anyhow` | Error propagation in binaries |
-
----
-
-## Validation (Rust)
+## Validation
 
 ```bash
 cargo fmt --check && cargo build && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-All four checks must pass before claiming any Rust work is done.
+All four checks must pass before claiming any work is done.
 
-## Tests (Python)
+---
 
-```bash
-cd video-intelligence
-python -m pytest tests/ -v
-```
+## Documentation
 
-Unit tests run without network access or model downloads. Integration and e2e tests are tagged and skipped by default.
+All design documentation lives in `memory/`:
+
+| Document | Contents |
+|---|---|
+| `memory/PRD.md` | Product requirements, v0.3 |
+| `memory/roadmap/phases.md` | Implementation phases and milestones |
+| `memory/research/stt-models.md` | STT engine comparison |
+| `memory/research/reference-repos.md` | Reference implementation analysis |
+| `memory/research/rust-ecosystem.md` | Rust crate evaluation |
+| `memory/architecture/ADR-001-rust-first.md` | Why Rust-first |
+| `memory/architecture/ADR-002-five-skills.md` | Five-skill architecture decision |
+| `memory/architecture/ADR-003-stt-engine.md` | STT engine selection (pending benchmark) |
+| `memory/architecture/ADR-004-persistence.md` | SQLite + filesystem persistence |
+| `memory/ideas/platform-ideas.md` | Captured ideas and future directions |
 
 ---
 
 ## Licence
 
 Apache-2.0 — see `LICENSE`.
-
-Third-party dependency licences are documented in `THIRD_PARTY_LICENSES.md`.
