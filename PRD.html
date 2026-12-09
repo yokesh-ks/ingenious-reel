@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ingenious Reel — Product Requirements Document</title>
+<meta name="claude:search" content="Product requirements document for Video Studio, a system that analyses reference video animations, recreates them programmatically using Python OpenCV FFmpeg, and generates customised versions via a config.json-driven renderer. Covers pipeline architecture, component specs, deliverables and quality criteria.">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --border: #2a2d3e;
+    --accent: #7c6af7;
+    --accent2: #4fc3f7;
+    --text: #e2e8f0;
+    --muted: #8892a4;
+    --tag-bg: #232638;
+    --tag-text: #a9b4c8;
+    --p1: #ef4444;
+    --p2: #f97316;
+    --p3: #22c55e;
+    font-size: 15px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    padding: 0 0 80px;
+  }
+  .hero {
+    background: linear-gradient(135deg, #12152a 0%, #1a1040 50%, #0f1117 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 48px 40px 36px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 320px; height: 320px;
+    background: radial-gradient(circle, rgba(124,106,247,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-label { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
+  .hero h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; color: #fff; margin-bottom: 10px; }
+  .hero-sub { color: var(--muted); font-size: 0.95rem; max-width: 640px; margin-bottom: 24px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .meta-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--tag-bg); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 12px; color: var(--tag-text); }
+  .meta-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent2); }
+  .layout { display: grid; grid-template-columns: 220px 1fr; max-width: 1100px; margin: 0 auto; padding: 40px 24px 0; gap: 40px; align-items: start; }
+  @media (max-width: 720px) { .layout { grid-template-columns: 1fr; } .toc { display: none; } }
+  .toc { position: sticky; top: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 16px; font-size: 13px; }
+  .toc-title { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .toc a { display: block; color: var(--muted); text-decoration: none; padding: 4px 8px; border-radius: 5px; transition: color 0.15s, background 0.15s; line-height: 1.4; }
+  .toc a:hover { color: var(--text); background: var(--tag-bg); }
+  .content { min-width: 0; }
+  section { margin-bottom: 48px; }
+  h2 { font-size: 1.1rem; font-weight: 700; color: #fff; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  h2 .num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; background: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  h3 { font-size: 0.9rem; font-weight: 600; color: var(--accent2); margin: 20px 0 8px; text-transform: uppercase; letter-spacing: 0.06em; }
+  p { color: var(--muted); margin-bottom: 10px; font-size: 0.93rem; }
+  p strong { color: var(--text); }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .card-icon { font-size: 1.4rem; margin-bottom: 8px; }
+  .card-title { font-size: 0.85rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .card-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+  .pipeline { display: flex; flex-direction: column; gap: 0; margin-top: 16px; }
+  .pipe-step { display: flex; align-items: flex-start; gap: 16px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); position: relative; }
+  .pipe-step:first-child { border-radius: 10px 10px 0 0; }
+  .pipe-step:last-child { border-radius: 0 0 10px 10px; }
+  .pipe-step + .pipe-step { border-top: none; }
+  .pipe-step.resolved { border-left: 3px solid var(--p3); }
+  .pipe-num { min-width: 28px; height: 28px; background: rgba(124,106,247,0.15); border: 1px solid rgba(124,106,247,0.4); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--accent); flex-shrink: 0; margin-top: 2px; }
+  .pipe-num.done { background: rgba(34,197,94,0.15); border-color: rgba(34,197,94,0.4); color: var(--p3); }
+  .pipe-body { flex: 1; }
+  .pipe-title { font-size: 0.9rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .pipe-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+  .pipe-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag { font-size: 11px; background: var(--tag-bg); color: var(--tag-text); border: 1px solid var(--border); border-radius: 4px; padding: 2px 7px; font-family: 'SF Mono', 'Fira Code', monospace; }
+  .tag.accent { background: rgba(124,106,247,0.1); border-color: rgba(124,106,247,0.3); color: #a89af5; }
+  .tag.green { background: rgba(34,197,94,0.1); border-color: rgba(34,197,94,0.3); color: var(--p3); }
+  .req-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .req-item { display: flex; align-items: flex-start; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 11px 14px; font-size: 0.85rem; }
+  .req-id { font-family: 'SF Mono', monospace; font-size: 10px; font-weight: 600; color: var(--accent); background: rgba(124,106,247,0.1); border: 1px solid rgba(124,106,247,0.3); border-radius: 4px; padding: 1px 5px; white-space: nowrap; margin-top: 1px; flex-shrink: 0; }
+  .req-text { color: var(--muted); line-height: 1.5; flex: 1; }
+  .req-text strong { color: var(--text); }
+  .req-text s { opacity: 0.5; }
+  .prio { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; white-space: nowrap; margin-top: 1px; flex-shrink: 0; }
+  .prio.p1 { background: rgba(239,68,68,0.15); color: var(--p1); border: 1px solid rgba(239,68,68,0.3); }
+  .prio.p2 { background: rgba(249,115,22,0.15); color: var(--p2); border: 1px solid rgba(249,115,22,0.3); }
+  .stack-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .stack-table th { text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); background: var(--tag-bg); border-bottom: 1px solid var(--border); }
+  .stack-table td { padding: 10px 14px; color: var(--muted); border-bottom: 1px solid var(--border); vertical-align: top; }
+  .stack-table tr:last-child td { border-bottom: none; }
+  .stack-table td:first-child { font-family: 'SF Mono', monospace; color: var(--accent2); font-size: 12px; }
+  .stack-table td strong { color: var(--text); }
+  .stack-table tr.resolved td { opacity: 0.7; }
+  .resolved-banner { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 600; color: var(--p3); background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); border-radius: 4px; padding: 1px 6px; margin-left: 8px; vertical-align: middle; }
+  .config-preview { background: #0d1117; border: 1px solid var(--border); border-radius: 10px; padding: 20px; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; line-height: 1.7; color: #c9d1d9; overflow-x: auto; margin-top: 12px; }
+  .ck { color: #79c0ff; } .cv { color: #a5d6ff; } .cs { color: #a8ff78; } .cn { color: #ffa657; } .cc { color: #6e7681; }
+  .deliv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 16px; }
+  .deliv-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+  .deliv-card h4 { font-size: 0.9rem; font-weight: 600; color: var(--text); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .deliv-card ul { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .deliv-card ul li { font-size: 0.82rem; color: var(--muted); padding-left: 14px; position: relative; }
+  .deliv-card ul li::before { content: '→'; position: absolute; left: 0; color: var(--accent); font-size: 10px; }
+  .oos-list { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
+  .oos-item { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--muted); padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+  .oos-item::before { content: '✕'; color: var(--p1); font-size: 11px; flex-shrink: 0; }
+  a { color: var(--accent2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 11px; background: var(--tag-bg); border: 1px solid var(--border); border-radius: 3px; padding: 1px 5px; color: var(--accent2); }
+  .notice { background: rgba(79,195,247,0.07); border: 1px solid rgba(79,195,247,0.25); border-radius: 8px; padding: 12px 16px; font-size: 0.83rem; color: var(--muted); margin-bottom: 16px; }
+  .notice strong { color: var(--accent2); }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-label">Product Requirements Document</div>
+  <h1>Ingenious Reel</h1>
+  <p class="hero-sub">A system that analyses any reference animation, reverse-engineers its visual and motion properties, and generates customised recreations through a configuration-driven renderer.</p>
+  <div class="meta-row">
+    <div class="meta-chip"><span class="dot"></span> v0.1 Draft</div>
+    <div class="meta-chip">2026-12-09</div>
+    <div class="meta-chip">Status: Pre-development</div>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="toc">
+    <div class="toc-title">Contents</div>
+    <a href="#overview">1. Overview</a>
+    <a href="#pipeline">2. Pipeline</a>
+    <a href="#stack">3. Tech Stack</a>
+    <a href="#functional">4. Functional Reqs</a>
+    <a href="#config">5. Config Schema</a>
+    <a href="#deliverables">6. Deliverables</a>
+    <a href="#quality">7. Quality Bar</a>
+    <a href="#oos">8. Out of Scope</a>
+    <a href="#open">9. Open Questions</a>
+  </nav>
+
+  <div class="content">
+
+    <section id="overview">
+      <h2><span class="num">1</span> Overview &amp; Goal</h2>
+      <p>Ingenious Reel is a <strong>command-line, configuration-driven system</strong> that takes a reference video URL, deconstructs it frame-by-frame, and produces a pixel-faithful programmatic recreation. The recreation is exposed as a reusable template: swap text, images, colours, timing or audio via <code>config.json</code> and re-render without touching source code.</p>
+      <p>The primary use case is <strong>ad creative production</strong>: take a polished reference clip, extract its visual language, and mass-produce variants.</p>
+      <div class="card-grid">
+        <div class="card"><div class="card-icon">🔬</div><div class="card-title">Analyse</div><div class="card-desc">Download any public video URL and extract frame data, motion, typography, colour, and audio structure.</div></div>
+        <div class="card"><div class="card-icon">🛠</div><div class="card-title">Recreate</div><div class="card-desc">Rebuild the animation from scratch using Python + OpenCV + FFmpeg. No footage reuse.</div></div>
+        <div class="card"><div class="card-icon">⚙️</div><div class="card-title">Configure</div><div class="card-desc">All customisable elements exposed in a single <code>config.json</code>. One command to render.</div></div>
+        <div class="card"><div class="card-icon">✅</div><div class="card-title">Validate</div><div class="card-desc">Side-by-side frame comparison between reference and recreation before final render.</div></div>
+      </div>
+    </section>
+
+    <section id="pipeline">
+      <h2><span class="num">2</span> System Pipeline</h2>
+      <p>Five sequential stages. Stages 1–2 are covered by the <strong>/watch</strong> skill (<a href="https://github.com/bradautomates/claude-video" target="_blank">bradautomates/claude-video</a>). Stages 3–5 are custom builds.</p>
+      <div class="pipeline">
+
+        <div class="pipe-step resolved">
+          <div class="pipe-num done">1</div>
+          <div class="pipe-body">
+            <div class="pipe-title">Ingest &amp; Extract <span class="resolved-banner">✓ /watch</span></div>
+            <div class="pipe-desc">Download source video, extract timestamped frames, strip audio, deduplicate near-identical frames.</div>
+            <div class="pipe-tags">
+              <span class="tag green">yt-dlp</span>
+              <span class="tag green">ffmpeg</span>
+              <span class="tag">efficient / balanced / token-burner</span>
+              <span class="tag">frame dedup</span>
+              <span class="tag">cookie auth opt-in</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pipe-step resolved">
+          <div class="pipe-num done">2</div>
+          <div class="pipe-body">
+            <div class="pipe-title">Analyse <span class="resolved-banner">✓ /watch</span></div>
+            <div class="pipe-desc">Visual + audio analysis. Local engine: WhisperX transcription + Claude vision on frame contact sheets. Gemini engine: full video sent to Google's video model for temporal understanding.</div>
+            <div class="pipe-tags">
+              <span class="tag green">Claude vision</span>
+              <span class="tag green">Gemini video</span>
+              <span class="tag green">WhisperX / Groq / OpenAI</span>
+              <span class="tag">scene segmentation</span>
+              <span class="tag">motion classification</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pipe-step">
+          <div class="pipe-num">3</div>
+          <div class="pipe-body">
+            <div class="pipe-title">Plan</div>
+            <div class="pipe-desc">Parse /watch output into a structured scene graph. Generate timing manifest and a pre-filled <code>config.json</code> scaffold with all detected customisable parameters.</div>
+            <div class="pipe-tags">
+              <span class="tag accent">scene graph</span>
+              <span class="tag accent">timing manifest</span>
+              <span class="tag accent">config scaffold</span>
+              <span class="tag">analysis.json handoff</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pipe-step">
+          <div class="pipe-num">4</div>
+          <div class="pipe-body">
+            <div class="pipe-title">Render</div>
+            <div class="pipe-desc">Execute the compositor against <code>config.json</code>. Compose frames in memory: text, shapes, gradients, blur, glow, particles. Mux with audio via FFmpeg.</div>
+            <div class="pipe-tags">
+              <span class="tag accent">OpenCV</span>
+              <span class="tag accent">NumPy</span>
+              <span class="tag accent">FFmpeg</span>
+              <span class="tag">easing engine</span>
+              <span class="tag">motion blur</span>
+              <span class="tag">particle system</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pipe-step">
+          <div class="pipe-num">5</div>
+          <div class="pipe-body">
+            <div class="pipe-title">Compare &amp; Refine</div>
+            <div class="pipe-desc">Auto-compare rendered frames against reference. Report per-scene SSIM delta, flag drift, emit diff contact sheet. Loop until threshold met.</div>
+            <div class="pipe-tags">
+              <span class="tag accent">scikit-image SSIM</span>
+              <span class="tag">diff contact sheet</span>
+              <span class="tag">refinement loop</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section id="stack">
+      <h2><span class="num">3</span> Technology Stack</h2>
+
+      <h3>Pre-built skills (adopt, don't rebuild)</h3>
+      <div class="notice"><strong>/watch</strong> — <a href="https://github.com/bradautomates/claude-video" target="_blank">bradautomates/claude-video</a> — 23k stars, MIT. Install via Claude Code plugin marketplace. Covers Stages 1–2 entirely.</div>
+
+      <table class="stack-table">
+        <thead><tr><th>Component</th><th>Technology</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr class="resolved"><td>/watch skill</td><td><strong>bradautomates/claude-video</strong></td><td>Stages 1–2: download, frame extraction, dedup, transcription, Claude/Gemini analysis</td></tr>
+          <tr><td>OpenCV</td><td><strong>Python cv2</strong></td><td>Frame composition, text, colour ops, blur, gradients, optical flow</td></tr>
+          <tr><td>NumPy</td><td><strong>Python</strong></td><td>Pixel-level frame arithmetic, easing curves, particle simulation</td></tr>
+          <tr><td>FFmpeg</td><td><strong>CLI via subprocess</strong></td><td>Final mux, format conversion, motion blur post-process</td></tr>
+          <tr><td>scikit-image</td><td><strong>Python</strong></td><td>SSIM computation, structural diff maps</td></tr>
+          <tr><td>Pillow</td><td><strong>Python</strong></td><td>Font rendering, image compositing, contact sheet generation</td></tr>
+        </tbody>
+      </table>
+
+      <h3>System dependencies</h3>
+      <table class="stack-table">
+        <thead><tr><th>Dep</th><th>macOS install</th></tr></thead>
+        <tbody>
+          <tr><td>Python 3.10+</td><td>brew install python</td></tr>
+          <tr><td>FFmpeg</td><td>brew install ffmpeg</td></tr>
+          <tr><td>yt-dlp</td><td>brew install yt-dlp</td></tr>
+          <tr><td>Deno + EJS</td><td>Required by /watch for YouTube</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="functional">
+      <h2><span class="num">4</span> Functional Requirements</h2>
+
+      <h3>Ingest <span style="font-size:10px;color:var(--p3);font-weight:400;text-transform:none;letter-spacing:0">— covered by /watch</span></h3>
+      <div class="req-list">
+        <div class="req-item"><span class="req-id">ING-01</span><div class="req-text"><strong>URL input:</strong> Any public URL supported by yt-dlp (YouTube, Vimeo, Mux HLS, etc.).</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">ING-02</span><div class="req-text"><strong>Quality selection:</strong> Default 720p; configurable up to source resolution.</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">ING-03</span><div class="req-text"><strong>Frame extraction modes:</strong> <code>efficient</code> (keyframes, cap 50), <code>balanced</code> (scene changes, cap 100), <code>token-burner</code> (uncapped). Near-duplicate frames deduplicated.</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">ING-04</span><div class="req-text"><strong>Audio:</strong> Extract 16 kHz mono WAV alongside frame extraction.</div><span class="prio p1">P1</span></div>
+      </div>
+
+      <h3>Analysis <span style="font-size:10px;color:var(--p3);font-weight:400;text-transform:none;letter-spacing:0">— covered by /watch</span></h3>
+      <div class="req-list">
+        <div class="req-item"><span class="req-id">ANA-01</span><div class="req-text"><strong>Scene segmentation:</strong> Detect hard cuts and cross-dissolves; timestamp each boundary.</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">ANA-02</span><div class="req-text"><strong>Typography detection:</strong> Identify all visible text: content, font family, weight, size, colour, position, entry/exit animation.</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">ANA-03</span><div class="req-text"><strong>Colour analysis:</strong> Extract dominant palette, gradients, glow colours and background per scene.</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">ANA-04</span><div class="req-text"><strong>Motion classification:</strong> Camera moves + element animations with estimated easing curve.</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">ANA-05</span><div class="req-text"><strong>Effects inventory:</strong> Detect motion blur, particles, glow, overlays, lens flare, reflections. Record per scene.</div><span class="prio p2">P2</span></div>
+        <div class="req-item"><span class="req-id">ANA-06</span><div class="req-text"><strong>Transcript:</strong> Word-level timestamps mapped to frame numbers. Groq large-v3 or local WhisperX.</div><span class="prio p2">P2</span></div>
+      </div>
+
+      <h3>Planner (Stage 3 — custom build)</h3>
+      <div class="req-list">
+        <div class="req-item"><span class="req-id">PLN-01</span><div class="req-text"><strong>analysis.json handoff:</strong> Parse /watch output into a structured JSON scene graph consumable by the renderer.</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">PLN-02</span><div class="req-text"><strong>Config scaffold:</strong> Auto-generate a pre-filled <code>config.json</code> template from detected scene parameters.</div><span class="prio p1">P1</span></div>
+      </div>
+
+      <h3>Renderer (Stage 4 — custom build)</h3>
+      <div class="req-list">
+        <div class="req-item"><span class="req-id">REN-01</span><div class="req-text"><strong>Config-driven:</strong> Single <code>config.json</code> controls all parameters. Re-render with one command.</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">REN-02</span><div class="req-text"><strong>Modular scene system:</strong> Each scene is an independent module. Add, remove or reorder scenes freely.</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">REN-03</span><div class="req-text"><strong>Easing engine:</strong> linear, ease-in-out, ease-out-cubic, spring (damped harmonic). Selectable per element per scene.</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">REN-04</span><div class="req-text"><strong>Text layer:</strong> Arbitrary TTF/OTF font, colour, size, position, opacity, shadow, glow.</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">REN-05</span><div class="req-text"><strong>Image / logo layer:</strong> Place, scale, animate and colour-tint arbitrary PNG/JPEG assets.</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">REN-06</span><div class="req-text"><strong>Motion blur:</strong> Per-layer directional blur scaled to animation velocity.</div><span class="prio p2">P2</span></div>
+        <div class="req-item"><span class="req-id">REN-07</span><div class="req-text"><strong>Particle system:</strong> Configurable emitter (count, speed, size, colour, lifetime, gravity).</div><span class="prio p2">P2</span></div>
+        <div class="req-item"><span class="req-id">REN-08</span><div class="req-text"><strong>Output:</strong> Lossless PNG frame sequence + H.264 MP4 muxed with original or replacement audio.</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">REN-09</span><div class="req-text"><strong>Resolution / FPS agnostic:</strong> Any resolution and frame rate declared in config.</div><span class="prio p1">P1</span></div>
+      </div>
+
+      <h3>Comparison (Stage 5 — custom build)</h3>
+      <div class="req-list">
+        <div class="req-item"><span class="req-id">CMP-01</span><div class="req-text"><strong>SSIM per scene:</strong> Structural similarity between recreated and reference frames at boundaries and midpoints.</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">CMP-02</span><div class="req-text"><strong>Visual diff sheet:</strong> Contact sheet: reference / recreated / diff heatmap per scene.</div><span class="prio p1">P1</span></div>
+        <div class="req-item"><span class="req-id">CMP-03</span><div class="req-text"><strong>Threshold gate:</strong> Configurable minimum SSIM (default 0.75). Renderer warns if below.</div><span class="prio p2">P2</span></div>
+      </div>
+    </section>
+
+    <section id="config">
+      <h2><span class="num">5</span> <code>config.json</code> Schema</h2>
+      <p>All runtime parameters live in a single file. The renderer reads nothing else at render time.</p>
+      <div class="config-preview">
+<span class="cc">// config.json — auto-generated by planner, hand-editable</span>
+{
+  <span class="ck">"output"</span>: {
+    <span class="ck">"resolution"</span>: [<span class="cn">1920</span>, <span class="cn">1080</span>],
+    <span class="ck">"fps"</span>: <span class="cn">30</span>,
+    <span class="ck">"format"</span>: <span class="cs">"mp4"</span>,
+    <span class="ck">"path"</span>: <span class="cs">"./out/render.mp4"</span>
+  },
+  <span class="ck">"audio"</span>: {
+    <span class="ck">"source"</span>: <span class="cs">"./assets/bg_music.mp3"</span>,
+    <span class="ck">"volume"</span>: <span class="cn">0.8</span>,
+    <span class="ck">"fade_out_s"</span>: <span class="cn">1.5</span>
+  },
+  <span class="ck">"scenes"</span>: [
+    {
+      <span class="ck">"id"</span>: <span class="cs">"intro"</span>,
+      <span class="ck">"duration_s"</span>: <span class="cn">3.0</span>,
+      <span class="ck">"background"</span>: { <span class="ck">"type"</span>: <span class="cs">"gradient"</span>, <span class="ck">"colors"</span>: [<span class="cs">"#0a0a1a"</span>, <span class="cs">"#1a0a3a"</span>] },
+      <span class="ck">"layers"</span>: [
+        {
+          <span class="ck">"type"</span>: <span class="cs">"text"</span>,
+          <span class="ck">"content"</span>: <span class="cs">"Your Headline Here"</span>,
+          <span class="ck">"font"</span>: <span class="cs">"./assets/fonts/Inter-Bold.ttf"</span>,
+          <span class="ck">"size"</span>: <span class="cn">72</span>,
+          <span class="ck">"color"</span>: <span class="cs">"#ffffff"</span>,
+          <span class="ck">"position"</span>: [<span class="cn">0.5</span>, <span class="cn">0.45</span>],
+          <span class="ck">"animation"</span>: {
+            <span class="ck">"type"</span>: <span class="cs">"slide_up"</span>,
+            <span class="ck">"easing"</span>: <span class="cs">"ease_out_cubic"</span>,
+            <span class="ck">"duration_s"</span>: <span class="cn">0.6</span>
+          }
+        },
+        {
+          <span class="ck">"type"</span>: <span class="cs">"image"</span>,
+          <span class="ck">"source"</span>: <span class="cs">"./assets/logo.png"</span>,
+          <span class="ck">"position"</span>: [<span class="cn">0.5</span>, <span class="cn">0.15</span>],
+          <span class="ck">"scale"</span>: <span class="cn">0.3</span>
+        }
+      ]
+    }
+  ],
+  <span class="ck">"effects"</span>: {
+    <span class="ck">"motion_blur"</span>: <span class="cs">true</span>,
+    <span class="ck">"particles"</span>: { <span class="ck">"enabled"</span>: <span class="cs">true</span>, <span class="ck">"count"</span>: <span class="cn">80</span>, <span class="ck">"color"</span>: <span class="cs">"#7c6af7"</span> },
+    <span class="ck">"glow"</span>: { <span class="ck">"enabled"</span>: <span class="cs">true</span>, <span class="ck">"radius"</span>: <span class="cn">12</span>, <span class="ck">"intensity"</span>: <span class="cn">0.6</span> }
+  }
+}
+      </div>
+    </section>
+
+    <section id="deliverables">
+      <h2><span class="num">6</span> Deliverables</h2>
+      <div class="deliv-grid">
+        <div class="deliv-card">
+          <h4>🎬 Final Video</h4>
+          <ul>
+            <li>H.264 MP4, source resolution + FPS</li>
+            <li>Original or replacement audio muxed in</li>
+            <li>Smooth, stutter-free playback</li>
+          </ul>
+        </div>
+        <div class="deliv-card">
+          <h4>📦 Source Package</h4>
+          <ul>
+            <li><code>planner.py</code> — /watch → scene graph</li>
+            <li><code>renderer.py</code> — scene compositor</li>
+            <li><code>compare.py</code> — SSIM diff tool</li>
+            <li><code>config.json</code> — template config</li>
+            <li><code>requirements.txt</code></li>
+            <li><code>README.md</code> — setup + usage</li>
+          </ul>
+        </div>
+        <div class="deliv-card">
+          <h4>📊 Analysis Report</h4>
+          <ul>
+            <li><code>analysis.json</code> — structured scene data</li>
+            <li><code>transcript.md</code> — transcription output</li>
+            <li>Frame contact sheets</li>
+            <li>Comparison diff sheet (PNG)</li>
+            <li>SSIM scores per scene</li>
+          </ul>
+        </div>
+        <div class="deliv-card">
+          <h4>🗂 Output Structure</h4>
+          <ul>
+            <li><code>runs/&lt;date&gt;-&lt;slug&gt;/</code></li>
+            <li><code>media/</code> — source download</li>
+            <li><code>frames/</code> — extracted frames</li>
+            <li><code>audio/</code> — extracted audio</li>
+            <li><code>render/</code> — frames + MP4</li>
+            <li><code>compare/</code> — diff sheets</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="quality">
+      <h2><span class="num">7</span> Quality Bar</h2>
+      <div class="req-list">
+        <div class="req-item"><span class="req-id">QA-01</span><div class="req-text">No hardcoded values in the renderer. All parameters flow from <code>config.json</code>.</div></div>
+        <div class="req-item"><span class="req-id">QA-02</span><div class="req-text">SSIM ≥ 0.75 on key frames at scene boundaries. Document anything structurally impossible to match.</div></div>
+        <div class="req-item"><span class="req-id">QA-03</span><div class="req-text">Zero visual stutters: consistent frame pacing verified with FFprobe PTS analysis.</div></div>
+        <div class="req-item"><span class="req-id">QA-04</span><div class="req-text">Audio/video sync within ±1 frame at any point in the output.</div></div>
+        <div class="req-item"><span class="req-id">QA-05</span><div class="req-text">Renderer handles any duration, resolution (SD→4K) and aspect ratio without code changes.</div></div>
+        <div class="req-item"><span class="req-id">QA-06</span><div class="req-text">Full render reproducible from a clean install using only <code>requirements.txt</code> and system deps.</div></div>
+      </div>
+    </section>
+
+    <section id="oos">
+      <h2><span class="num">8</span> Out of Scope (v0.1)</h2>
+      <div class="oos-list">
+        <div class="oos-item">GUI or web interface — CLI only</div>
+        <div class="oos-item">GPU-accelerated rendering</div>
+        <div class="oos-item">3D / depth-of-field simulation</div>
+        <div class="oos-item">AI-generated asset creation (images, music)</div>
+        <div class="oos-item">Native After Effects / Premiere project export</div>
+        <div class="oos-item">Private or authenticated video URLs</div>
+        <div class="oos-item">Real-time preview playback</div>
+        <div class="oos-item">Multi-track audio mixing</div>
+      </div>
+    </section>
+
+    <section id="open">
+      <h2><span class="num">9</span> Open Questions</h2>
+      <div class="req-list">
+        <div class="req-item"><span class="req-id">OQ-01</span><div class="req-text"><strong>Font licensing:</strong> How should the system handle detected fonts that are not freely available? Fallback strategy needed.</div></div>
+        <div class="req-item"><span class="req-id">OQ-02</span><div class="req-text"><strong>Bot detection:</strong> /watch supports <code>--cookies</code> and <code>--cookies-from-browser</code> opt-in. Decide default policy before first run.</div></div>
+        <div class="req-item"><span class="req-id">OQ-03</span><div class="req-text"><strong>Transcription backend:</strong> /watch defaults to WhisperX <code>small</code>; Groq whisper-large-v3 available. Which for this project?</div></div>
+        <div class="req-item"><span class="req-id">OQ-04</span><div class="req-text"><s><strong>Claude API key:</strong> resolved</s> — /watch manages its own API surface. Gemini engine available as free-tier fallback via AI Studio key.</div></div>
+        <div class="req-item"><span class="req-id">OQ-05</span><div class="req-text"><strong>First reference video:</strong> Which video should be used to build and validate the initial pipeline end-to-end?</div></div>
+        <div class="req-item"><span class="req-id">OQ-06</span><div class="req-text"><strong>Analysis output format:</strong> /watch passes frames + transcript to Claude in-session. Stage 3 (Plan) needs a structured JSON handoff schema. Define before building the planner.</div></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+</body>
+</html>
