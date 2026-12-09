@@ -1,0 +1,225 @@
+{
+  "output": {
+    "resolution": [1920, 1080],
+    "fps": 30,
+    "format": "mp4",
+    "path": "./out/render.mp4",
+    "codec": "libx264",
+    "crf": 18,
+    "preset": "slow"
+  },
+  "audio": {
+    "source": null,
+    "volume": 1.0,
+    "fade_in_s": 0.0,
+    "fade_out_s": 1.5,
+    "delay_s": 0.0
+  },
+  "scenes": [
+    {
+      "id": "intro",
+      "duration_s": 4.0,
+      "background": {
+        "type": "gradient",
+        "colors": ["#0a0a1a", "#1a0a3a"],
+        "angle": 135.0
+      },
+      "layers": [
+        {
+          "type": "text",
+          "content": "INGENIOUS REEL",
+          "font": "Arial",
+          "size": 86,
+          "color": "#ffffff",
+          "opacity": 1.0,
+          "position": [0.5, 0.44],
+          "anchor": "center",
+          "shadow": true,
+          "shadow_color": "#000000",
+          "shadow_offset": [2, 2],
+          "shadow_blur": 6,
+          "glow": true,
+          "glow_color": "#7c6af7",
+          "glow_radius": 12,
+          "animation": {
+            "type": "slide_up",
+            "easing": "ease_out_cubic",
+            "duration_s": 0.7,
+            "delay_s": 0.0
+          },
+          "exit_animation": {
+            "type": "fade_in",
+            "easing": "ease_in_quad",
+            "duration_s": 0.5,
+            "delay_s": 0.0
+          }
+        },
+        {
+          "type": "text",
+          "content": "Configuration-driven animation",
+          "font": "Arial",
+          "size": 28,
+          "color": "#8892a4",
+          "opacity": 1.0,
+          "position": [0.5, 0.56],
+          "anchor": "center",
+          "shadow": false,
+          "glow": false,
+          "animation": {
+            "type": "fade_in",
+            "easing": "ease_in_out",
+            "duration_s": 0.9,
+            "delay_s": 0.3
+          },
+          "exit_animation": {
+            "type": "none",
+            "easing": "linear",
+            "duration_s": 0.0,
+            "delay_s": 0.0
+          }
+        }
+      ],
+      "effects": {
+        "motion_blur": false,
+        "motion_blur_strength": 0.5,
+        "particles": {
+          "enabled": true,
+          "count": 60,
+          "color": "#7c6af7",
+          "size_range": [1.0, 3.5],
+          "speed_range": [8.0, 40.0],
+          "lifetime_range": [1.5, 4.0],
+          "gravity": -5.0,
+          "opacity": 0.5,
+          "spawn_area": [0.0, 0.0, 1.0, 1.0]
+        },
+        "glow": {
+          "enabled": true,
+          "radius": 16,
+          "intensity": 0.3,
+          "color": null
+        },
+        "vignette": 0.4,
+        "film_grain": 0.0
+      },
+      "transition_in": "none",
+      "transition_in_duration_s": 0.0,
+      "transition_out": "fade",
+      "transition_out_duration_s": 0.4
+    },
+    {
+      "id": "body",
+      "duration_s": 5.0,
+      "background": {
+        "type": "solid",
+        "color": "#0f1117"
+      },
+      "layers": [
+        {
+          "type": "text",
+          "content": "Analyse. Recreate. Customise.",
+          "font": "Arial",
+          "size": 48,
+          "color": "#e2e8f0",
+          "opacity": 1.0,
+          "position": [0.5, 0.45],
+          "anchor": "center",
+          "shadow": false,
+          "glow": false,
+          "animation": {
+            "type": "slide_up",
+            "easing": "ease_out_expo",
+            "duration_s": 0.6,
+            "delay_s": 0.0
+          },
+          "exit_animation": {
+            "type": "none",
+            "easing": "linear",
+            "duration_s": 0.0,
+            "delay_s": 0.0
+          }
+        },
+        {
+          "type": "text",
+          "content": "Edit config.json. Run renderer.py.",
+          "font": "Arial",
+          "size": 22,
+          "color": "#4fc3f7",
+          "opacity": 1.0,
+          "position": [0.5, 0.56],
+          "anchor": "center",
+          "shadow": false,
+          "glow": false,
+          "animation": {
+            "type": "fade_in",
+            "easing": "ease_in_out",
+            "duration_s": 0.7,
+            "delay_s": 0.4
+          },
+          "exit_animation": {
+            "type": "none",
+            "easing": "linear",
+            "duration_s": 0.0,
+            "delay_s": 0.0
+          }
+        }
+      ],
+      "effects": {
+        "motion_blur": false,
+        "motion_blur_strength": 0.0,
+        "particles": {
+          "enabled": false,
+          "count": 0,
+          "color": "#ffffff",
+          "size_range": [1.0, 2.0],
+          "speed_range": [10.0, 30.0],
+          "lifetime_range": [1.0, 3.0],
+          "gravity": 0.0,
+          "opacity": 0.4,
+          "spawn_area": [0.0, 0.0, 1.0, 1.0]
+        },
+        "glow": {
+          "enabled": false,
+          "radius": 10,
+          "intensity": 0.2,
+          "color": null
+        },
+        "vignette": 0.25,
+        "film_grain": 0.0
+      },
+      "transition_in": "fade",
+      "transition_in_duration_s": 0.4,
+      "transition_out": "none",
+      "transition_out_duration_s": 0.0
+    }
+  ],
+  "effects": {
+    "motion_blur": false,
+    "motion_blur_strength": 0.0,
+    "particles": {
+      "enabled": false,
+      "count": 0,
+      "color": "#ffffff",
+      "size_range": [1.0, 2.0],
+      "speed_range": [10.0, 30.0],
+      "lifetime_range": [1.0, 3.0],
+      "gravity": 0.0,
+      "opacity": 0.4,
+      "spawn_area": [0.0, 0.0, 1.0, 1.0]
+    },
+    "glow": {
+      "enabled": false,
+      "radius": 10,
+      "intensity": 0.0,
+      "color": null
+    },
+    "vignette": 0.0,
+    "film_grain": 0.0
+  },
+  "compare": {
+    "enabled": false,
+    "reference_frames_dir": null,
+    "ssim_threshold": 0.75,
+    "output_dir": "./compare"
+  }
+}

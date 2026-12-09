@@ -1,0 +1,21 @@
+# Rust build output
+/target/
+
+# Generated render and comparison artifacts
+/out/
+/runs/
+/compare/
+
+# macOS
+.DS_Store
+
+# Editors
+.idea/
+.vscode/
+*.swp
+
+# Agent workflow output (baselines, scratchpad, debug notes)
+/output/
+
+# Git worktrees
+/.worktrees/

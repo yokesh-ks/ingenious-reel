@@ -1,0 +1,176 @@
+# Ingenious Reel — Agent Guidance
+
+## Project overview
+
+Ingenious Reel is a Rust CLI tool for compositing animated video reels from
+JSON scene descriptions. It encodes H.264 video natively via `ffmpeg-next`
+(no intermediate PNG files), supports layered text, image and background
+elements, visual effects (blur, glow, particles, vignette), and an
+audio-mux second pass.
+
+Binaries: `renderer` (renders a JSON config to MP4), `planner` (generates a
+JSON scene plan), `compare` (diffs two rendered frames). The library crate
+`ingenious_reel` is the shared layer for all three.
+
+## Principles
+
+Each principle is worded so a reviewer can answer "does this change violate
+principle N?" with yes or no. Breaking one is a defect.
+
+**I. Evidence over claims.**
+- An agent MUST NOT report work as done, fixed or passing without showing
+  the command output that proves it.
+- When no check exists or one was skipped, the report MUST say so.
+
+*Reason:* a claim without output cannot be reviewed.
+
+**II. Spec before code.**
+- A non-trivial change (new feature, significant refactor) MUST be discussed
+  and agreed before implementation begins.
+- A bug fix MUST reproduce the bug (failing test or command output) before
+  the fix is written.
+
+*Reason:* design mistakes cost less to fix in a plan than in code.
+
+**III. Humans own the gates.**
+- Merges and amendments to these principles MUST be decided by the
+  maintainer. An agent MUST NOT merge its own work.
+
+*Reason:* accountability for what ships stays with a person.
+
+**IV. Simplicity first.**
+- A change MUST NOT add a dependency without recording why the simpler
+  option falls short. See `Cargo.toml` for the current dependency set.
+- A change SHOULD NOT add code or config that no current requirement uses.
+
+*Reason:* every extra part is one more thing to build, explain and keep
+working.
+
+**V. Agent-agnostic skills.**
+- Project skills MUST live in `.agents/skills/` and work for any coding
+  agent that reads `AGENTS.md`.
+- Tool-specific wiring MUST be limited to symlinks or config files (such as
+  `.claude/skills/`) that hold no rules of their own.
+
+*Reason:* contributors can use whichever coding agent they prefer.
+
+### Governance
+
+Principles take precedence over every other section of this file and over
+any skill. Where they conflict, the principle wins until it is amended.
+An amendment goes in its own commit. Versioning follows semver: MAJOR when a
+principle is removed or redefined, MINOR when one is added or materially
+expanded, PATCH for wording.
+
+**Version** 1.0.0 · **Ratified** 2026-12-09
+
+## Repository layout
+
+```
+src/
+  lib.rs              — shared library crate
+  config.rs           — ConfigError (thiserror), IngeniousReelConfig
+  easing.rs           — easing functions
+  layers/             — rendering layers (background, image_layer, text, mod)
+  effects/            — visual effects (blur, glow, particles, mod)
+  bin/
+    renderer.rs       — main binary: ffmpeg-next encoding pipeline
+    planner.rs        — JSON scene plan generator (regex colour parsing)
+    compare.rs        — frame diff binary
+scripts/
+  install-deps.sh     — macOS + Linux dependency installer
+  install-deps.ps1    — Windows PowerShell dependency installer
+Cargo.toml            — dependencies (serde, image, ffmpeg-next, thiserror, …)
+config.json           — example render configuration
+PRD.md                — product requirements
+README.md
+output/               — git-ignored; baseline files and scratchpad
+.agents/skills/       — project skills (all agents)
+.claude/skills/       — symlinks to .agents/skills/ (Claude Code only)
+```
+
+## Development and validation
+
+**Prerequisites** — run `scripts/install-deps.sh` once after cloning on
+macOS/Linux to install system FFmpeg headers needed by `ffmpeg-next`.
+
+| Command | Purpose |
+| --- | --- |
+| `cargo build` | Build all binaries and the library crate |
+| `cargo build --release` | Release build |
+| `cargo clippy --all-targets -- -D warnings` | Lint; all warnings are errors |
+| `cargo fmt --check` | Format check (no changes) |
+| `cargo fmt` | Apply format fixes |
+| `cargo test` | Run all tests |
+| `cargo test <name>` | Run one test by name |
+| `./target/debug/renderer -c config.json -o out/test.mp4` | Smoke-test a render |
+
+**All four checks must pass before saying work is done:**
+
+```bash
+cargo fmt --check && cargo build && cargo clippy --all-targets -- -D warnings && cargo test
+```
+
+Do not claim any check passed without showing its output after the last
+edit. Use `verify-before-done` before every completion claim.
+
+## Skills
+
+Skills in `.agents/skills/` are the standard way to run workflows. Register
+any new skill in this file.
+
+### Front door
+
+| Task | Skill |
+| --- | --- |
+| Starting change work (branch + baseline) | `workspace-setup` |
+| Saying work is done, fixed or passing | `verify-before-done` |
+| Debugging a build failure, panic or unexpected output | `systematic-debugging` |
+| Staging and committing | `write-commit` |
+| Getting a code review before merging | `change-review` |
+
+### Skill list
+
+- `workspace-setup` — isolates change work on a named branch and records a
+  `cargo build` / `cargo clippy` / `cargo test` baseline before any edit.
+- `verify-before-done` — no completion claim without fresh command output;
+  covers build, clippy, fmt, tests and the specific proving command for each
+  change type.
+- `systematic-debugging` — feedback loop first, then ranked hypotheses,
+  tagged instrumentation and a regression test; stop after three failed
+  fixes.
+- `write-commit` — stages and commits using the project's conventional
+  commit format; confirms staged files and message before committing.
+- `change-review` — dispatches an independent reviewer subagent (request
+  mode) or evaluates incoming feedback rigorously (receive mode).
+
+To add, adapt or vendor a skill, place it in `.agents/skills/<name>/`,
+symlink it with `ln -s ../../.agents/skills/<name> .claude/skills/<name>`,
+and register it in this file.
+
+## Conventions
+
+- **Commit format**: `type(scope): subject` or `type: subject`, where `type`
+  is one of `feat`, `fix`, `docs`, `refactor`, `test`, `chore`. Subject in
+  imperative mood, ≤ 72 characters, no trailing period.
+  Examples: `feat(renderer): add per-layer blend mode`, `fix: handle empty
+  audio source path`.
+- **Branch naming**: `<type>/<slug>`, e.g. `feat/blend-mode`, `fix/empty-audio`.
+  Branch from an up-to-date `origin/main`.
+- **No secrets in commits**: never stage `.env`, `*.pem`, `*.key` or any
+  credential file.
+- **No AI attribution** in commits or PR bodies.
+- **Output dir** (`output/`) is git-ignored; use it for baseline files,
+  debug notes and scratchpad. Never check in generated render artefacts.
+
+## Working agreements
+
+- **One branch per change.** Do not mix unrelated edits on a single branch.
+- **Evidence before done.** `verify-before-done` runs before every
+  completion claim, commit or PR.
+- **The builder does not review its own work.** Use `change-review` request
+  mode to get a reviewer subagent for non-trivial changes.
+- **Humans own merges.** An agent MUST NOT merge its own PR (Principle III).
+
+## Custom Instructions
+<!-- Human- or agent-maintained conventions. Preserved by codebase-summary. -->
