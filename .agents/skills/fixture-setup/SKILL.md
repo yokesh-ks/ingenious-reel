@@ -128,7 +128,7 @@ print(f\"channels: {s['channels']} (expected: 1)\")
 
 ### 8. Record the result
 
-Write `output/scratchpad/main/fixture-setup.md`:
+Write `output/scratchpad/fixture-setup.md`:
 
 ```markdown
 # Fixture setup: <date>
@@ -143,7 +143,7 @@ Write `output/scratchpad/main/fixture-setup.md`:
 
 - `output/fixtures/sample.mp4` exists and is non-empty.
 - `output/fixtures/sample.wav` exists, 16000 Hz, 1 channel.
-- Result written to `output/scratchpad/main/fixture-setup.md`.
+- Result written to `output/scratchpad/fixture-setup.md`.
 
 ## Alternative: use a local video
 
@@ -161,4 +161,4 @@ The video should be ≥ 10 seconds and have an audio track.
 
 - `output/fixtures/sample.mp4` (git-ignored).
 - `output/fixtures/sample.wav` (git-ignored).
-- `output/scratchpad/main/fixture-setup.md` (git-ignored).
+- `output/scratchpad/fixture-setup.md` (git-ignored).

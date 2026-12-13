@@ -51,7 +51,7 @@ Record what is available. Plan the run scope:
 Override the default data directory to keep the test isolated:
 
 ```bash
-export IR_DATA_DIR=output/scratchpad/<branch>/pipeline-run
+export IR_DATA_DIR=output/scratchpad/pipeline-run
 mkdir -p "$IR_DATA_DIR"
 ```
 
@@ -154,7 +154,7 @@ the manifest for the stages that were already `"completed"`).
 
 ### 8. Record the result
 
-Write `output/scratchpad/<branch>/pipeline-run.md`:
+Write `output/scratchpad/pipeline-run.md`:
 
 ```markdown
 # Pipeline run: <date>
@@ -180,7 +180,7 @@ Write `output/scratchpad/<branch>/pipeline-run.md`:
 - `cargo test` passes (exit 0, 0 failures).
 - Orchestrate binary exits 0 for the chosen run scope.
 - Manifest `status` is `"completed"`.
-- Result written to `output/scratchpad/<branch>/pipeline-run.md`.
+- Result written to `output/scratchpad/pipeline-run.md`.
 
 Run `verify-before-done` before claiming the pipeline works.
 
@@ -195,6 +195,6 @@ Run `verify-before-done` before claiming the pipeline works.
 
 ## Outputs
 
-- `output/scratchpad/<branch>/pipeline-run.md` (git-ignored).
-- `output/scratchpad/<branch>/pipeline-run/` — isolated data directory
+- `output/scratchpad/pipeline-run.md` (git-ignored).
+- `output/scratchpad/pipeline-run/` — isolated data directory
   (git-ignored).

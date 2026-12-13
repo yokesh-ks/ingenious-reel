@@ -77,7 +77,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-Write `output/scratchpad/<branch-slug>/baseline.md`:
+Write `output/scratchpad/baseline.md`:
 
 ```markdown
 # Baseline: <branch>
@@ -113,7 +113,7 @@ If baseline checks fail, ask whether to proceed or investigate first.
 ## Outputs
 
 - A branch named `<type>/<slug>`.
-- `output/scratchpad/<branch-slug>/baseline.md` (git-ignored).
+- `output/scratchpad/baseline.md` (git-ignored).
 
 ## Common rationalisations
 

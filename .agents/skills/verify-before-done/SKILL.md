@@ -75,7 +75,7 @@ stops at first error per file; say so.
 
 ### 5. Compare with the baseline
 
-Read `output/scratchpad/<branch>/baseline.md`, written by `workspace-setup`
+Read `output/scratchpad/baseline.md`, written by `workspace-setup`
 before the first edit.
 
 | Now | At baseline | Verdict |

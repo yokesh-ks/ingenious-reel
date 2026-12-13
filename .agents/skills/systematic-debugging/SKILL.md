@@ -141,7 +141,7 @@ Stop if you catch yourself:
 ## Outputs
 
 - A `#[test]` or `#[cfg(test)]` regression test next to the code it covers.
-- Optional notes in `output/scratchpad/<branch-slug>/debug-<slug>.md`
+- Optional notes in `output/scratchpad/debug-<slug>.md`
   (git-ignored).
 
 ## Provenance

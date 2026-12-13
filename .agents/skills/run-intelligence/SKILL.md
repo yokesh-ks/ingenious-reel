@@ -113,8 +113,8 @@ For a full pipeline run, confirm that the report directory contains:
 | `report.json` | Valid JSON; has `summary`, `chapters`, and `metadata` keys |
 
 ```bash
-head -10 output/scratchpad/<branch>/report/report.md
-python3 -c "import json,sys; d=json.load(open('output/scratchpad/<branch>/report/report.json')); print(list(d.keys()))"
+head -10 output/scratchpad/report/report.md
+python3 -c "import json,sys; d=json.load(open('output/scratchpad/report/report.json')); print(list(d.keys()))"
 ```
 
 ### 8. Verify FTS5 search index
@@ -128,7 +128,7 @@ cargo test intelligence::search -- --nocapture
 
 ### 9. Record the result
 
-Write `output/scratchpad/<branch>/intelligence-run.md`:
+Write `output/scratchpad/intelligence-run.md`:
 
 ```markdown
 # Intelligence run: <date>
@@ -147,7 +147,7 @@ Write `output/scratchpad/<branch>/intelligence-run.md`:
 - `cargo test intelligence` passes (exit 0, 0 failures).
 - Summary is non-empty and contains the stats header.
 - At least one chapter is produced from the fixture transcript.
-- Result written to `output/scratchpad/<branch>/intelligence-run.md`.
+- Result written to `output/scratchpad/intelligence-run.md`.
 
 Run `verify-before-done` before claiming the intelligence pipeline works.
 
@@ -161,6 +161,6 @@ Run `verify-before-done` before claiming the intelligence pipeline works.
 ## Outputs
 
 - `output/fixtures/transcript.json` (fixture, git-ignored).
-- `output/scratchpad/<branch>/intelligence-run.md` (git-ignored).
-- `output/scratchpad/<branch>/report/` with `report.md` and `report.json`
+- `output/scratchpad/intelligence-run.md` (git-ignored).
+- `output/scratchpad/report/` with `report.md` and `report.json`
   (git-ignored).

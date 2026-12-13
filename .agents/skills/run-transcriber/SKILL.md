@@ -74,7 +74,7 @@ If any fail, use `systematic-debugging` before continuing.
 
 Identify the model path (e.g. `~/.local/share/ingenious-reel/models/ggml-base.bin`).
 
-Write a minimal Rust integration harness to `output/scratchpad/<branch>/test_transcriber.rs`
+Write a minimal Rust integration harness to `output/scratchpad/test_transcriber.rs`
 or run via `cargo test` with the fixture:
 
 ```bash
@@ -89,7 +89,7 @@ step 5 with manual verification.)
 ### 5. Check output files
 
 After a successful transcription run, confirm that the requested formats
-are written to `output/scratchpad/<branch>/transcripts/`:
+are written to `output/scratchpad/transcripts/`:
 
 | Format | File | Required content |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ are written to `output/scratchpad/<branch>/transcripts/`:
 | TXT | `transcript.txt` | Non-empty plain text |
 
 ```bash
-head -5 output/scratchpad/<branch>/transcripts/transcript.vtt
+head -5 output/scratchpad/transcripts/transcript.vtt
 ```
 
 ### 6. Spot-check segment timestamps
@@ -111,7 +111,7 @@ Pick the first and last segment from the JSON and confirm:
 
 ### 7. Record the result
 
-Write `output/scratchpad/<branch>/transcriber-run.md`:
+Write `output/scratchpad/transcriber-run.md`:
 
 ```markdown
 # Transcriber run: <date>
@@ -129,7 +129,7 @@ Write `output/scratchpad/<branch>/transcriber-run.md`:
 
 - `cargo test transcription` passes (exit 0, 0 failures).
 - If whisper-cli is available: at least one format file written and verified.
-- Result written to `output/scratchpad/<branch>/transcriber-run.md`.
+- Result written to `output/scratchpad/transcriber-run.md`.
 
 Run `verify-before-done` before claiming the transcriber works.
 
@@ -142,5 +142,5 @@ Run `verify-before-done` before claiming the transcriber works.
 
 ## Outputs
 
-- `output/scratchpad/<branch>/transcriber-run.md` (git-ignored).
+- `output/scratchpad/transcriber-run.md` (git-ignored).
 - Optionally `output/fixtures/sample.wav` if extracted from fixture video.

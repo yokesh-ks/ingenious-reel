@@ -62,7 +62,7 @@ If any fail, use `systematic-debugging` before continuing.
 Create a temporary output directory and run extraction at each level:
 
 ```bash
-mkdir -p output/scratchpad/<branch>/frames/{minimal,low,standard,high}
+mkdir -p output/scratchpad/frames/{minimal,low,standard,high}
 ```
 
 For each level, invoke `media::frames::extract` or run the analysis binary
@@ -85,8 +85,8 @@ expected count at each level.
 Confirm each output directory is non-empty and contains `.jpg` files:
 
 ```bash
-ls output/scratchpad/<branch>/frames/minimal/ | wc -l
-ls output/scratchpad/<branch>/frames/standard/ | wc -l
+ls output/scratchpad/frames/minimal/ | wc -l
+ls output/scratchpad/frames/standard/ | wc -l
 ```
 
 ### 5. Verify scene boundaries
@@ -119,7 +119,7 @@ Confirm that the `FrameRef` list contains:
 
 ### 8. Record the result
 
-Write `output/scratchpad/<branch>/analyzer-run.md`:
+Write `output/scratchpad/analyzer-run.md`:
 
 ```markdown
 # Analyzer run: <date>
@@ -142,7 +142,7 @@ Write `output/scratchpad/<branch>/analyzer-run.md`:
 - `cargo test analysis` passes (exit 0, 0 failures).
 - If fixture is available: frame counts match expected ranges for all four
   levels.
-- Result written to `output/scratchpad/<branch>/analyzer-run.md`.
+- Result written to `output/scratchpad/analyzer-run.md`.
 
 Run `verify-before-done` before claiming the analyzer works.
 
@@ -156,5 +156,5 @@ Run `verify-before-done` before claiming the analyzer works.
 
 ## Outputs
 
-- `output/scratchpad/<branch>/analyzer-run.md` (git-ignored).
-- Frame directories under `output/scratchpad/<branch>/frames/` (git-ignored).
+- `output/scratchpad/analyzer-run.md` (git-ignored).
+- Frame directories under `output/scratchpad/frames/` (git-ignored).
