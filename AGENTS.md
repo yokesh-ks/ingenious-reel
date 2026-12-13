@@ -155,6 +155,10 @@ any new skill in this file.
 | Getting a code review before merging | `change-review` |
 | Making or editing a video as HTML that renders to MP4 | `hyperframes` |
 | Making or editing a video in React that renders to MP4 | `remotion-best-practices` |
+| Making a motion-graphics film (explainer, launch, chart, infographic, deck) | `explainer-video`, `repo-launch-video`, `chart-animation`, `animated-infographic`, `presentation-video` |
+| Adding b-roll, captions or lower thirds to footage | `talking-head-b-roll`, `caption-animation`, `lower-thirds` |
+| Making a vertical short, Reel or TikTok | `short-form-video`, `countdown-video` |
+| Deciding how motion should feel (easing, timing, direction) | `motion-art-direction`, `animation-principles` |
 
 ### Skill list
 
