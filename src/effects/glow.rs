@@ -1,4 +1,4 @@
-use image::{RgbaImage, imageops};
+use image::{imageops, RgbaImage};
 
 use crate::config::GlowConfig;
 

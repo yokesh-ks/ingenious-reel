@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::Parser;
-use image::{GrayImage, RgbaImage, imageops};
+use image::{imageops, GrayImage, RgbaImage};
 
 #[derive(Parser)]
 #[command(name = "compare", about = "Ingenious Reel — SSIM frame comparator")]
@@ -31,15 +31,27 @@ fn main() -> Result<()> {
     let ref_frames = collect_frames(&args.reference)?;
     let rnd_frames = collect_frames(&args.rendered)?;
 
-    if ref_frames.is_empty() { anyhow::bail!("No reference frames in {}", args.reference.display()); }
-    if rnd_frames.is_empty() { anyhow::bail!("No rendered frames in {}", args.rendered.display()); }
+    if ref_frames.is_empty() {
+        anyhow::bail!("No reference frames in {}", args.reference.display());
+    }
+    if rnd_frames.is_empty() {
+        anyhow::bail!("No rendered frames in {}", args.rendered.display());
+    }
 
     let n_total = ref_frames.len().min(rnd_frames.len());
     let step = (n_total / args.samples).max(1);
     let indices: Vec<usize> = (0..n_total).step_by(step).take(args.samples).collect();
 
-    println!("Comparing {} frame pairs  (threshold={:.2})", indices.len(), args.threshold);
-    println!("  Reference: {} frames   Rendered: {} frames", ref_frames.len(), rnd_frames.len());
+    println!(
+        "Comparing {} frame pairs  (threshold={:.2})",
+        indices.len(),
+        args.threshold
+    );
+    println!(
+        "  Reference: {} frames   Rendered: {} frames",
+        ref_frames.len(),
+        rnd_frames.len()
+    );
     println!();
 
     let mut results: HashMap<String, f64> = HashMap::new();
@@ -65,7 +77,11 @@ fn main() -> Result<()> {
         let diff = diff_heatmap(&ref_rgba, &rnd_rgba);
         rows.push(contact_row(&ref_rgba, &rnd_rgba, &diff, score, &key));
 
-        let mark = if score >= args.threshold as f64 { "✓" } else { "✗" };
+        let mark = if score >= args.threshold as f64 {
+            "✓"
+        } else {
+            "✗"
+        };
         let bar_len = (score * 20.0) as usize;
         let bar = "█".repeat(bar_len) + &"░".repeat(20 - bar_len);
         println!("  {} {}  [{}]  {:.4}", mark, key, bar, score);
@@ -107,7 +123,14 @@ fn main() -> Result<()> {
     println!("\nMean SSIM : {:.4}", mean);
     println!("Min  SSIM : {:.4}", min);
     println!("Threshold : {:.2}", args.threshold);
-    println!("Result    : {}", if passed { "✓ PASSED" } else { "✗ BELOW THRESHOLD" });
+    println!(
+        "Result    : {}",
+        if passed {
+            "✓ PASSED"
+        } else {
+            "✗ BELOW THRESHOLD"
+        }
+    );
     println!("Summary   → {}", summary_path.display());
     Ok(())
 }
@@ -122,11 +145,14 @@ fn compute_ssim(a: &GrayImage, b: &GrayImage) -> f64 {
     let mean_a = pa.iter().sum::<f64>() / n;
     let mean_b = pb.iter().sum::<f64>() / n;
 
-    let var_a  = pa.iter().map(|&x| (x - mean_a).powi(2)).sum::<f64>() / n;
-    let var_b  = pb.iter().map(|&x| (x - mean_b).powi(2)).sum::<f64>() / n;
-    let cov    = pa.iter().zip(pb.iter())
+    let var_a = pa.iter().map(|&x| (x - mean_a).powi(2)).sum::<f64>() / n;
+    let var_b = pb.iter().map(|&x| (x - mean_b).powi(2)).sum::<f64>() / n;
+    let cov = pa
+        .iter()
+        .zip(pb.iter())
         .map(|(&x, &y)| (x - mean_a) * (y - mean_b))
-        .sum::<f64>() / n;
+        .sum::<f64>()
+        / n;
 
     let c1 = (0.01 * 255.0_f64).powi(2);
     let c2 = (0.03 * 255.0_f64).powi(2);
@@ -145,15 +171,21 @@ fn diff_heatmap(a: &RgbaImage, b: &RgbaImage) -> RgbaImage {
     let mut vals = vec![0.0f32; (w * h) as usize];
     for (i, (pa, pb)) in a.pixels().zip(b.pixels()).enumerate() {
         let d = ((pa[0] as f32 - pb[0] as f32).powi(2)
-                + (pa[1] as f32 - pb[1] as f32).powi(2)
-                + (pa[2] as f32 - pb[2] as f32).powi(2))
-                .sqrt();
+            + (pa[1] as f32 - pb[1] as f32).powi(2)
+            + (pa[2] as f32 - pb[2] as f32).powi(2))
+        .sqrt();
         vals[i] = d;
-        if d > max_d { max_d = d; }
+        if d > max_d {
+            max_d = d;
+        }
     }
 
     for (i, p) in diff.pixels_mut().enumerate() {
-        p[0] = if max_d > 0.0 { (vals[i] / max_d * 255.0) as u8 } else { 0 };
+        p[0] = if max_d > 0.0 {
+            (vals[i] / max_d * 255.0) as u8
+        } else {
+            0
+        };
     }
 
     // Turbo-ish colourmap: map [0,255] grey → RGB
@@ -161,7 +193,7 @@ fn diff_heatmap(a: &RgbaImage, b: &RgbaImage) -> RgbaImage {
     for (p_grey, p_heat) in diff.pixels().zip(heat.pixels_mut()) {
         let t = p_grey[0] as f32 / 255.0;
         let r = ((-4.0 * (t - 0.75).powi(2) + 1.0).clamp(0.0, 1.0) * 255.0) as u8;
-        let g = ((-4.0 * (t - 0.5 ).powi(2) + 1.0).clamp(0.0, 1.0) * 255.0) as u8;
+        let g = ((-4.0 * (t - 0.5).powi(2) + 1.0).clamp(0.0, 1.0) * 255.0) as u8;
         let b = ((-4.0 * (t - 0.25).powi(2) + 1.0).clamp(0.0, 1.0) * 255.0) as u8;
         *p_heat = image::Rgba([r, g, b, 255]);
     }
@@ -182,22 +214,25 @@ fn contact_row(
     let thumb_h = orig_h * thumb_w / orig_w;
 
     let r = image::imageops::resize(reference, thumb_w, thumb_h, imageops::FilterType::Lanczos3);
-    let n = image::imageops::resize(rendered,  thumb_w, thumb_h, imageops::FilterType::Lanczos3);
-    let d = image::imageops::resize(diff,       thumb_w, thumb_h, imageops::FilterType::Lanczos3);
+    let n = image::imageops::resize(rendered, thumb_w, thumb_h, imageops::FilterType::Lanczos3);
+    let d = image::imageops::resize(diff, thumb_w, thumb_h, imageops::FilterType::Lanczos3);
 
     let sep_w = 2u32;
     let total_w = thumb_w * 3 + sep_w * 2;
     let mut row = RgbaImage::new(total_w, thumb_h);
 
     // Fill background
-    for p in row.pixels_mut() { *p = image::Rgba([20, 20, 20, 255]); }
+    for p in row.pixels_mut() {
+        *p = image::Rgba([20, 20, 20, 255]);
+    }
 
     imageops::overlay(&mut row, &r, 0, 0);
     imageops::overlay(&mut row, &n, (thumb_w + sep_w) as i64, 0);
     imageops::overlay(&mut row, &d, (thumb_w * 2 + sep_w * 2) as i64, 0);
 
     // Label strip at top-left
-    let _ = label; let _ = score; // labels need TTF — omitted for binary size
+    let _ = label;
+    let _ = score; // labels need TTF — omitted for binary size
     row
 }
 
@@ -207,7 +242,12 @@ fn collect_frames(dir: &PathBuf) -> Result<Vec<PathBuf>> {
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir)?
         .filter_map(|e| e.ok())
         .map(|e| e.path())
-        .filter(|p| matches!(p.extension().and_then(|e| e.to_str()), Some("png") | Some("jpg")))
+        .filter(|p| {
+            matches!(
+                p.extension().and_then(|e| e.to_str()),
+                Some("png") | Some("jpg")
+            )
+        })
         .collect();
     files.sort();
     Ok(files)

@@ -1,6 +1,6 @@
 use image::{Rgba, RgbaImage};
 
-use crate::config::{BackgroundConfig, hex_to_rgba};
+use crate::config::{hex_to_rgba, BackgroundConfig};
 
 pub fn render_background(config: &BackgroundConfig, width: u32, height: u32) -> RgbaImage {
     match config.kind.as_str() {
@@ -18,10 +18,14 @@ fn solid(config: &BackgroundConfig, width: u32, height: u32) -> RgbaImage {
 fn gradient(config: &BackgroundConfig, width: u32, height: u32) -> RgbaImage {
     use std::f32::consts::PI;
 
-    let stops: Vec<[f32; 3]> = config.colors.iter().map(|c| {
-        let [r, g, b, _] = hex_to_rgba(c);
-        [r as f32, g as f32, b as f32]
-    }).collect();
+    let stops: Vec<[f32; 3]> = config
+        .colors
+        .iter()
+        .map(|c| {
+            let [r, g, b, _] = hex_to_rgba(c);
+            [r as f32, g as f32, b as f32]
+        })
+        .collect();
 
     let n = stops.len();
     let angle = config.angle * PI / 180.0;

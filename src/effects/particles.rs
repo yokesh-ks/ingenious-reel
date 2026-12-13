@@ -3,7 +3,7 @@ use imageproc::drawing::draw_filled_circle_mut;
 use rand::prelude::*;
 use rand::rngs::SmallRng;
 
-use crate::config::{ParticlesConfig, hex_to_rgba};
+use crate::config::{hex_to_rgba, ParticlesConfig};
 
 struct Particle {
     x: f32,
@@ -29,7 +29,13 @@ impl ParticleSystem {
         let particles = (0..config.count)
             .map(|_| spawn(&config, width, height, &mut rng, true))
             .collect();
-        Self { config, width, height, particles, rng }
+        Self {
+            config,
+            width,
+            height,
+            particles,
+            rng,
+        }
     }
 
     pub fn update(&mut self, dt: f32) {
@@ -51,7 +57,9 @@ impl ParticleSystem {
         for p in &self.particles {
             let life_ratio = p.age / p.lifetime.max(1e-9);
             let alpha = (self.config.opacity * (1.0 - life_ratio) * 255.0).min(255.0) as u8;
-            if alpha == 0 { continue; }
+            if alpha == 0 {
+                continue;
+            }
             let r = p.size.max(1.0) as i32;
             let cx = p.x as i32;
             let cy = p.y as i32;
@@ -70,7 +78,20 @@ fn spawn(cfg: &ParticlesConfig, w: u32, h: u32, rng: &mut SmallRng, random_age: 
     let angle = rng.gen::<f32>() * std::f32::consts::TAU;
     let speed = cfg.speed_range[0] + rng.gen::<f32>() * (cfg.speed_range[1] - cfg.speed_range[0]);
     let size = cfg.size_range[0] + rng.gen::<f32>() * (cfg.size_range[1] - cfg.size_range[0]);
-    let lifetime = cfg.lifetime_range[0] + rng.gen::<f32>() * (cfg.lifetime_range[1] - cfg.lifetime_range[0]);
-    let age = if random_age { rng.gen::<f32>() * lifetime } else { 0.0 };
-    Particle { x, y, vx: angle.cos() * speed, vy: angle.sin() * speed, size, lifetime, age }
+    let lifetime =
+        cfg.lifetime_range[0] + rng.gen::<f32>() * (cfg.lifetime_range[1] - cfg.lifetime_range[0]);
+    let age = if random_age {
+        rng.gen::<f32>() * lifetime
+    } else {
+        0.0
+    };
+    Particle {
+        x,
+        y,
+        vx: angle.cos() * speed,
+        vy: angle.sin() * speed,
+        size,
+        lifetime,
+        age,
+    }
 }

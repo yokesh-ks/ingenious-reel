@@ -1,7 +1,9 @@
 use image::RgbaImage;
 
 pub fn apply_motion_blur(frame: &RgbaImage, strength: f32) -> RgbaImage {
-    if strength <= 0.0 { return frame.clone(); }
+    if strength <= 0.0 {
+        return frame.clone();
+    }
     let (w, h) = frame.dimensions();
     let kernel_len = ((strength * 20.0) as usize).max(3) | 1; // ensure odd
     let half = kernel_len / 2;
@@ -34,7 +36,9 @@ pub fn apply_directional_motion_blur(
     strength: f32,
 ) -> RgbaImage {
     let dist = (dx * dx + dy * dy).sqrt();
-    if dist < 0.5 { return frame.clone(); }
+    if dist < 0.5 {
+        return frame.clone();
+    }
 
     let (w, h) = frame.dimensions();
     let kernel_len = (dist * strength) as usize;

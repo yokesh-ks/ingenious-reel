@@ -4,9 +4,17 @@ use std::path::Path;
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
     #[error("cannot read config file '{path}': {source}")]
-    Io { path: String, #[source] source: std::io::Error },
+    Io {
+        path: String,
+        #[source]
+        source: std::io::Error,
+    },
     #[error("invalid config JSON in '{path}': {source}")]
-    Parse { path: String, #[source] source: serde_json::Error },
+    Parse {
+        path: String,
+        #[source]
+        source: serde_json::Error,
+    },
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -231,7 +239,12 @@ pub struct GlowConfig {
 
 impl Default for GlowConfig {
     fn default() -> Self {
-        Self { enabled: false, radius: 12, intensity: 0.6, color: None }
+        Self {
+            enabled: false,
+            radius: 12,
+            intensity: 0.6,
+            color: None,
+        }
     }
 }
 
@@ -315,9 +328,13 @@ pub struct IngeniousReelConfig {
 impl IngeniousReelConfig {
     pub fn from_file(path: impl AsRef<Path>) -> Result<Self, ConfigError> {
         let p = path.as_ref();
-        let data = std::fs::read_to_string(p)
-            .map_err(|e| ConfigError::Io { path: p.display().to_string(), source: e })?;
-        serde_json::from_str(&data)
-            .map_err(|e| ConfigError::Parse { path: p.display().to_string(), source: e })
+        let data = std::fs::read_to_string(p).map_err(|e| ConfigError::Io {
+            path: p.display().to_string(),
+            source: e,
+        })?;
+        serde_json::from_str(&data).map_err(|e| ConfigError::Parse {
+            path: p.display().to_string(),
+            source: e,
+        })
     }
 }

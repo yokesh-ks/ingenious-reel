@@ -1,6 +1,6 @@
-use image::{RgbaImage, imageops};
+use image::{imageops, RgbaImage};
 
-use crate::config::{ImageLayerConfig, hex_to_rgba};
+use crate::config::{hex_to_rgba, ImageLayerConfig};
 use crate::easing;
 
 pub fn render_image_layer(
@@ -37,10 +37,10 @@ pub fn render_image_layer(
             opacity *= p;
             let slide = ((1.0 - p) * fh as f32 * 0.08) as i32;
             match ain.kind.as_str() {
-                "slide_up"   => dy = slide,
+                "slide_up" => dy = slide,
                 "slide_down" => dy = -slide,
                 "slide_left" => dx = ((1.0 - p) * fw as f32 * 0.08) as i32,
-                "slide_right"=> dx = -((1.0 - p) * fw as f32 * 0.08) as i32,
+                "slide_right" => dx = -((1.0 - p) * fw as f32 * 0.08) as i32,
                 _ => {}
             }
         }
@@ -54,7 +54,9 @@ pub fn render_image_layer(
         }
     }
 
-    if opacity <= 0.0 { return; }
+    if opacity <= 0.0 {
+        return;
+    }
 
     // ── Apply tint ─────────────────────────────────────────────────────────
     if cfg.tint_strength > 0.0 {
@@ -78,7 +80,9 @@ pub fn render_image_layer(
     let iy0 = base_y.max(0) as u32;
     let ix1 = (base_x + new_w as i32).min(fw as i32) as u32;
     let iy1 = (base_y + new_h as i32).min(fh as i32) as u32;
-    if ix0 >= ix1 || iy0 >= iy1 { return; }
+    if ix0 >= ix1 || iy0 >= iy1 {
+        return;
+    }
 
     let sx0 = (ix0 as i32 - base_x) as u32;
     let sy0 = (iy0 as i32 - base_y) as u32;
