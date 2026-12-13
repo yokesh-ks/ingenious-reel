@@ -20,6 +20,9 @@
 # Git worktrees
 /.worktrees/
 
+# Remotion browser download cache (claude-shorts renders from the repo root)
+/.remotion/
+
 # ghost-editor Paper Shaders build (esbuild dev deps only; the bundle ships
 # prebuilt in .agents/skills/ghost-editor/templates/vendor/)
 /tools/paper/node_modules/

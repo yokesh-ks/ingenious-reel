@@ -189,6 +189,19 @@ any new skill in this file.
   source lives at `tools/paper/` (repo root, build-time only — the bundle
   ships prebuilt in `templates/vendor/hf-paper.js`).
 
+**Longform → shortform clips**
+
+- `claude-shorts` (skill name `shorts`) — interactive 10-step pipeline that cuts
+  viral-ready vertical clips out of a long video: faster-whisper transcription
+  with word-level timestamps, Claude scores 8–12 candidate segments, you approve
+  timecodes, boundaries snap to word/sentence/silence edges, and Remotion renders
+  1080x1920 with animated captions (Bold / Bounce / Clean) before FFmpeg exports
+  YouTube Shorts / TikTok / Instagram Reels variants. Needs FFmpeg, Python 3.10+,
+  Node 18+ and `jq`; run `bash .agents/skills/claude-shorts/setup.sh` once to
+  install the Python venv (`~/.shorts-skill`) and Remotion `node_modules`.
+  Source: https://github.com/AgriciDaniel/claude-shorts (MIT). Local patches and
+  the vendored commit are recorded in `.agents/skills/claude-shorts/UPSTREAM.md`.
+
 **Three.js render**
 
 - `threejs-render` — Three.js render pipeline for animation reproduction: scene,
