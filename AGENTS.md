@@ -277,6 +277,36 @@ so check Remotion's own terms before shipping. Vendored commit, the missing
 licence note and the update procedure:
 `.agents/skills/remotion-best-practices/UPSTREAM.md`.
 
+**Motion graphics (iArt motion-skills)**
+
+Fourteen sibling skills vendored from the iart-ai motion-skills family
+(`motion-skills` core set plus the TikTok and data packs; MIT). Each is
+self-contained with its own `SKILL.md`, `references/` and optional `scripts/`
+verify toolkit (freeze a frame, tile a contact sheet, probe the MP4).
+
+- `motion-art-direction` — motion language, pacing and consistency for a piece.
+- `animation-principles` — easing and timing so motion feels natural.
+- `explainer-video` — script → storyboard → narrated 30–90s explainer.
+- `repo-launch-video` — 15–30s launch video from facts in the repo.
+- `chart-animation` — CSV/numbers → animated chart, exact on every frame.
+- `animated-infographic` — stat cards, counters and sequenced reveals.
+- `presentation-video` — a deck rebuilt as motion graphics, synced to narration.
+- `talking-head-b-roll` — b-roll graphics over a talking head, timed to the words.
+- `caption-animation` — word-timed animated captions, 9:16 safe areas, burn-in.
+- `short-form-video` — hook → retention → loop grammar for Reels/TikTok/Shorts.
+- `countdown-video` — frame-accurate countdown timers with digit flip/roll.
+- `lower-thirds` — transparent lower thirds/overlays (WebM alpha, ProRes 4444).
+- `javascript-animation` — every frame drawn on a canvas in JS, code-made music.
+- `remotion-video` — React/Remotion compositions rendered to MP4.
+
+Requirements: Node.js 18+ (verified v24.22.3), FFmpeg + ffprobe on `PATH`
+(verified 9.1), and `playwright-core` plus Chrome in the working folder
+(`npm i playwright-core`) for the JS renderers. Transcription uses local
+`whisper-cli` (installed) or `ELEVENLABS_API_KEY`; the render path needs
+neither. Manim and Remotion are only referenced, not bundled. Provenance,
+commit pins and the pack copies that were skipped:
+`.agents/skills/motion-skills/UPSTREAM.md`.
+
 **Platform workflow (exercise each skill end-to-end)**
 
 - `fixture-setup` — downloads and caches the canonical test video
