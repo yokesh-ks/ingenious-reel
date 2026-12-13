@@ -61,6 +61,15 @@ no `SKILL.md` and is deliberately **not** symlinked into `.claude/skills/`.
 - The licence is kept once in this bundle folder rather than copied into all
   fourteen skill directories.
 
+## Local patches
+
+- `talking-head-b-roll/scripts/transcribe.mjs` — optional chaining on
+  `words[0]` / `words.at(-1)` in the pause-warping block. Upstream reads those
+  unconditionally, so audio with no speech (music only, or silent) crashes with
+  `TypeError: Cannot read properties of undefined (reading 'start')` before its
+  own `no speech found in the recording` guard can run. With the patch the guard
+  fires and the script exits 1 with that message. Worth reporting upstream.
+
 ## Runtime requirements
 
 - Node.js 18+ for the `scripts/*.mjs` renderers (verified locally: v24.22.3).
@@ -73,7 +82,12 @@ no `SKILL.md` and is deliberately **not** symlinked into `.claude/skills/`.
 - `seek-shot.sh` also needs `npx` + Playwright Chromium.
 - Transcription (`talking-head-b-roll`, `caption-animation`): local
   `whisper-cli` (verified locally: on `PATH`) or `ELEVENLABS_API_KEY`. Neither
-  key is required for the drawing/rendering path.
+  key is required for the drawing/rendering path. The script searches
+  `~/.cache/whisper`, `~/.cache/whisper.cpp` and Homebrew's share dirs for a
+  `ggml-*.bin` model. This project keeps its models under `IR_DATA_DIR/models`,
+  so set `WHISPER_MODEL` explicitly when running from here, for example
+  `export WHISPER_MODEL="$HOME/Library/Application Support/ingenious-reel/models/ggml-base.bin"`,
+  or symlink the model into `~/.cache/whisper/`.
 - Manim and Remotion are only *referenced* by some skills; install them per
   project if a job needs them.
 
@@ -83,3 +97,9 @@ no `SKILL.md` and is deliberately **not** symlinked into `.claude/skills/`.
 - `node --check` passes for every vendored `.mjs`; `bash -n` for every
   `.sh`; `python3 -m py_compile` for the one `.py`.
 - Symlinks under `.claude/skills/` resolve to the vendored directories.
+- Frame pipeline smoke test: `javascript-animation/scripts/render.mjs` rendered
+  the starter template to a 180-frame 1920×1080 H.264 MP4 at 30 fps (6.00 s),
+  and `chart-animation/scripts/probe-mp4.sh` reported the spec OK.
+- Transcription smoke test: a 5.4 s synthetic speech clip produced 17
+  word-timed entries and one line in `transcript.json`; the music-only fixture
+  now exits 1 with `no speech found in the recording` (see Local patches).

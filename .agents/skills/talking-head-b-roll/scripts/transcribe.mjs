@@ -112,8 +112,8 @@ if (engine === 'whisper') {
   // anchors: whisper time → real time. Across each pause the clock jumps: the word before it ends where the pause
   // starts (xe → left), the word after it starts where the pause ends (xs → right).
   // the first word starts where the opening silence ends, the last ends where the closing silence starts
-  const head = quiet.find(([a]) => a < .05)?.[1] ?? words[0].start, tail = quiet.find(([, b]) => b > duration - .05)?.[0] ?? words.at(-1).end;
-  const first = words[0].start, last = words.at(-1).end;
+  const head = quiet.find(([a]) => a < .05)?.[1] ?? words[0]?.start ?? 0, tail = quiet.find(([, b]) => b > duration - .05)?.[0] ?? words.at(-1)?.end ?? 0;
+  const first = words[0]?.start ?? 0, last = words.at(-1)?.end ?? 0;
   const anchors = [{ xe: first, xs: first, left: head, right: head },
     ...picks.map(([i, a, b]) => ({ xe: words[i].end, xs: words[i + 1].start, left: a, right: b })),
     { xe: last, xs: last, left: tail, right: tail }];
