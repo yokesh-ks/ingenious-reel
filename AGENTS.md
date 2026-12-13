@@ -154,6 +154,7 @@ any new skill in this file.
 | Staging and committing | `write-commit` |
 | Getting a code review before merging | `change-review` |
 | Making or editing a video as HTML that renders to MP4 | `hyperframes` |
+| Making or editing a video in React that renders to MP4 | `remotion-best-practices` |
 
 ### Skill list
 
@@ -244,6 +245,37 @@ Not installed: upstream's on-demand `figma`, `slideshow` and
 `npx skills add heygen-com/hyperframes --skill <name>`, then re-apply the
 patches. Vendored commit, local patches, and the update procedure:
 `.agents/skills/hyperframes/UPSTREAM.md`.
+
+**React → MP4 video (Remotion)**
+
+Fourteen sibling skills vendored from https://github.com/remotion-dev/skills
+(skill version 4.0.549). A video is a React composition that the Remotion CLI
+renders to MP4; these skills carry guidance only, so a project has to be
+scaffolded before anything renders. Start at the router when unsure.
+
+- `remotion-best-practices` — router: points at the right skill for the task.
+- `remotion-create` — scaffold a project and composition, then design the video.
+- `remotion-markup` — React markup, animation, media, effects, fonts, timing.
+- `remotion-studio` — open the preview so the person can see and steer changes.
+- `remotion-render` — render video, stills, or an OpenTimelineIO timeline.
+- `remotion-captions` — transcribe, import from SRT, and animate captions.
+- `remotion-maps` — static maps, animated routes, Mapbox / MapLibre / MapTiler,
+  GeoJSON, Cesium 3D flyovers.
+- `remotion-elements` — install ready-made Elements components.
+- `remotion-interactivity` — keep layers, timing and styles editable in Studio.
+- `remotion-multimedia` — Mediabunny metadata, trimming and cropping.
+- `remotion-saas` — Remotion-powered apps: Player, Lambda, Express, Cloudflare.
+- `remotion-docs` — look up current Remotion API documentation.
+- `remotion-license` — licensing questions, terms, checkout, team management.
+- `remotion-upgrade` — upgrade Remotion packages and the installed skills.
+
+Requirements: Node.js 22+ and npm (verified locally: v24.22.3 / 11.19.1) plus
+network access on first scaffold and render; Remotion downloads its own Chrome
+Headless Shell. All fourteen directories must stay siblings — references link
+across them by skill name and by relative path. Upstream ships no licence file,
+so check Remotion's own terms before shipping. Vendored commit, the missing
+licence note and the update procedure:
+`.agents/skills/remotion-best-practices/UPSTREAM.md`.
 
 **Platform workflow (exercise each skill end-to-end)**
 
