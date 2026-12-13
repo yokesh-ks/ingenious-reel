@@ -169,6 +169,13 @@ any new skill in this file.
 - `change-review` — dispatches an independent reviewer subagent (request
   mode) or evaluates incoming feedback rigorously (receive mode).
 
+**Three.js render**
+
+- `threejs-render` — Three.js render pipeline for animation reproduction: scene,
+  camera, renderer, materials, lighting, the animation system, and
+  post-processing effects. Use when building or rebuilding an animation from a
+  `config.json` scene description. Reference docs: `docs/reference/threejs/`.
+
 **Platform workflow (exercise each skill end-to-end)**
 
 - `fixture-setup` — downloads and caches the canonical test video
