@@ -1,0 +1,50 @@
+[licenses]
+# Allowed licence identifiers (SPDX).
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-DFS-2016",
+    "Unicode-3.0",
+    "CC0-1.0",
+    "Zlib",
+    "OpenSSL",
+    "MPL-2.0",
+    "NCSA",
+    "WTFPL",
+    "LicenseRef-ring",
+]
+confidence-threshold = 0.8
+
+[[licenses.clarify]]
+name = "ring"
+expression = "LicenseRef-ring"
+license-files = [{ path = "LICENSE", hash = 0xbd0eed23 }]
+
+[bans]
+multiple-versions = "warn"
+
+[advisories]
+db-path = "~/.cargo/advisory-db"
+db-urls = ["https://github.com/rustsec/advisory-db"]
+# Known unfixable advisories documented in THIRD_PARTY_LICENSES.md.
+ignore = [
+    # libsqlite3-sys SQLite CVE — fix not yet available in any sqlx release
+    { id = "RUSTSEC-2026-0459", reason = "No sqlx release ships the patched libsqlite3-sys yet; track sqlx upgrade" },
+    # chrono unmaintained — no replacement identified
+    { id = "RUSTSEC-2026-0543", reason = "Transitive dep; no drop-in replacement available" },
+    # custom_derive unmaintained — transitive dep
+    { id = "RUSTSEC-2025-0058", reason = "Transitive dep; no fix available" },
+    # paste unmaintained — transitive dep
+    { id = "RUSTSEC-2024-0436", reason = "Transitive dep; no fix available" },
+    # ttf-parser yanked — transitive via ab_glyph (renderer path)
+    { id = "RUSTSEC-2026-0192", reason = "Transitive dep via ab_glyph; blocked on upstream" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
