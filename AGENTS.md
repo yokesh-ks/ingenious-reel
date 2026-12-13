@@ -168,6 +168,19 @@ any new skill in this file.
 - `change-review` — dispatches an independent reviewer subagent (request
   mode) or evaluates incoming feedback rigorously (receive mode).
 
+**Platform workflow (exercise each skill end-to-end)**
+
+- `run-downloader` — validates yt-dlp integration: version check,
+  `DownloadOutput` field population, metadata extraction, caption files.
+- `run-transcriber` — validates whisper-cli integration: WAV prerequisite
+  check, segment timestamps, all subtitle format exports (JSON/VTT/SRT/TXT).
+- `run-analyzer` — validates frame extraction at all four detail levels,
+  scene detection, deduplication counts, and `FrameRef` output structure.
+- `run-intelligence` — validates summariser, chapter generator, report
+  builder, and FTS5 search index against fixture transcript and frame data.
+- `run-pipeline` — end-to-end smoke test of the `orchestrate` binary:
+  stage transitions, run manifest, artifact files on disk, and resume.
+
 To add, adapt or vendor a skill, place it in `.agents/skills/<name>/`,
 symlink it with `ln -s ../../.agents/skills/<name> .claude/skills/<name>`,
 and register it in this file.
