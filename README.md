@@ -1,10 +1,16 @@
 # Ingenious Reel
 
-A local-first, open-source video intelligence and animation platform, built in Rust.
+[![Build](https://img.shields.io/github/actions/workflow/status/yokesh-ks/ingenious-reel/ci.yml?branch=main)](https://github.com/yokesh-ks/ingenious-reel/actions)
+[![Licence](https://img.shields.io/badge/licence-Apache--2.0-blue)](#licence)
+[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)](#requirements)
 
-**Video Intelligence Platform** — downloads, transcribes, analyses, and understands videos. Runs entirely on-device, no paid APIs, designed for 4 GB RAM devices.
+A local-first, open-source video intelligence and animation platform written in Rust.
 
-**Animation Renderer** — renders `config.json` scene descriptions to H.264 MP4. No Python required. Single `cargo build`.
+- **Runs entirely on-device.** No paid APIs. No cloud. Designed for 4 GB RAM.
+- **Downloads, transcribes, analyses, and reports on any video** from a single command.
+- **Renders animated scenes** from a JSON config to H.264 MP4 — no Python, no intermediate PNGs.
+- **Resumes interrupted runs.** Every stage is checkpointed; re-run picks up where it left off.
+- **Single binary.** `cargo build --release` produces everything.
 
 ---
 
@@ -12,38 +18,51 @@ A local-first, open-source video intelligence and animation platform, built in R
 
 ```
 Video URL
-    ↓
-video-orchestrator                    plan the workflow
-    ↓
-video-downloader                      yt-dlp → video + metadata.json
-    ↓
-video-transcriber                     whisper-rs → transcript.json + .vtt
-    ↓
-video-analyzer                        ffmpeg frames → scene data
-    ↓
-video-intelligence                    report.md + analysis.json
-    ↓
-planner (Rust)                        analysis.json → config.json scaffold
-    ↓
-renderer (Rust)                       config.json → MP4
-    ↓
-compare (Rust)                        SSIM diff against reference
+    │
+    ▼
+orchestrator          plan the workflow, build the DAG
+    │
+    ▼
+downloader            yt-dlp → video + metadata.json
+    │
+    ▼
+transcriber           whisper-cli → transcript.json + .vtt / .srt
+    │
+    ▼
+analyzer              ffmpeg frames → scene data + dedup
+    │
+    ▼
+intelligence          summariser, chapters, Q&A → report.md + analysis.json
+    │
+    ▼
+planner               analysis.json → config.json scaffold
+    │
+    ▼
+renderer              config.json → H.264 MP4
+    │
+    ▼
+compare               SSIM frame diff against reference
 ```
 
 ---
 
 ## Requirements
 
+| Dependency | macOS | Linux | Windows |
+|---|---|---|---|
+| Rust (stable) | `rustup` | `rustup` | `rustup` |
+| FFmpeg | `brew install ffmpeg` | `apt install ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev pkg-config` | see `scripts/install-deps.ps1` |
+| yt-dlp | `brew install yt-dlp` | `pip install yt-dlp` | see `scripts/install-deps.ps1` |
+| whisper-cli | bundled via `whisper-rs` | bundled | bundled |
+
+Or run the platform script once after cloning:
+
 ```bash
-# macOS
-brew install rust ffmpeg pkgconf yt-dlp
+# macOS / Linux
+bash scripts/install-deps.sh
 
-# Linux (Debian/Ubuntu)
-sudo apt install build-essential ffmpeg libavcodec-dev libavformat-dev \
-  libavutil-dev libswscale-dev libswresample-dev pkg-config
-pip install yt-dlp
-
-# Windows — see scripts/install-deps.ps1
+# Windows (PowerShell)
+.\scripts\install-deps.ps1
 ```
 
 ---
@@ -54,7 +73,14 @@ pip install yt-dlp
 cargo build --release
 ```
 
-All binaries in `target/release/`: `ingenious-reel` (main CLI), `renderer`, `planner`, `compare`.
+Produces four binaries in `target/release/`:
+
+| Binary | Purpose |
+|---|---|
+| `ingenious-reel` | Main CLI — orchestrate, transcribe, analyse |
+| `renderer` | Render `config.json` → MP4 |
+| `planner` | Generate a `config.json` scaffold from analysis output |
+| `compare` | SSIM frame diff between two render outputs |
 
 ---
 
@@ -103,18 +129,11 @@ ingenious-reel runs list
 ./target/release/planner --stub --output config.json
 ```
 
-### Generate config from an analysis
-
-```bash
-./target/release/planner analysis.json --output config.json
-./target/release/renderer --config config.json
-```
-
-### Compare rendered output against reference frames
+### Compare two renders
 
 ```bash
 ./target/release/compare \
-  --reference ./runs/20241209-example-abc123/frames \
+  --reference ./runs/{run-id}/frames \
   --rendered  ./out/frames \
   --output    ./compare \
   --threshold 0.75
@@ -125,188 +144,69 @@ ingenious-reel runs list
 ## Project structure
 
 ```
-ingenious-reel/
-├── Cargo.toml
-├── src/
-│   ├── lib.rs
-│   ├── config.rs              # Serde config models + ConfigError (thiserror)
-│   ├── easing.rs              # 11 easing functions
-│   ├── layers/
-│   │   ├── background.rs
-│   │   ├── text.rs            # ab_glyph, lazy font cache
-│   │   └── image_layer.rs
-│   ├── effects/
-│   │   ├── glow.rs
-│   │   ├── blur.rs
-│   │   └── particles.rs
-│   └── bin/
-│       ├── renderer.rs        # config.json → MP4 (ffmpeg-next)
-│       ├── planner.rs         # analysis.json / stub → config.json
-│       └── compare.rs         # SSIM frame comparison
-│
-├── [planned] src/orchestrator/     # agentic workflow DAG (petgraph)
-├── [planned] src/skills/           # 5 skill capability interfaces
-├── [planned] src/downloader/       # yt-dlp subprocess wrapper
-├── [planned] src/transcriber/      # whisper-rs / sherpa-rs STT
-├── [planned] src/analyzer/         # ffmpeg frames, scene detection, dedup
-├── [planned] src/intelligence/     # summaries, chapters, reports
-├── [planned] src/infrastructure/   # SQLite (sqlx), filesystem, model manager
-│
-├── config.json                # working example render config
-├── scripts/
-│   ├── install-deps.sh        # macOS + Linux dep installer
-│   └── install-deps.ps1       # Windows dep installer
-│
-├── memory/                    # design documentation
-│   ├── PRD.md                 # product requirements
-│   ├── roadmap/phases.md      # implementation roadmap
-│   ├── research/              # STT comparison, reference analysis, Rust ecosystem
-│   ├── architecture/          # ADRs (ADR-001 through ADR-004)
-│   └── ideas/                 # captured ideas and future directions
-│
-├── .agents/skills/            # development workflow skills
-├── .claude/skills/            # symlinks to .agents/skills/
-├── AGENTS.md
-└── CLAUDE.md
+src/
+├── lib.rs
+├── config.rs               renderer config models (serde + thiserror)
+├── easing.rs               11 easing functions
+├── error.rs                shared error types
+├── hardware.rs             hardware profile detection (sysinfo)
+├── logger.rs               tracing + run-scoped log files
+├── manifest.rs             run manifest schema
+├── run_manager.rs          run lifecycle state machine
+├── platform_config.rs      TOML config + env overrides
+├── storage.rs              run directory management
+├── db/                     SQLite schema (sqlx) — runs, stages, artefacts
+├── media/                  downloader (yt-dlp), audio extractor, frames, metadata
+├── transcription/          model manager, VAD, whisper-cli, subtitle export
+├── analysis/               frame sampler, scene detection, dedup, visual analyser
+├── intelligence/           summariser, chapters, Q&A, report builder, FTS5 search
+├── orchestrator/           DAG planner, executor, retry, resume
+├── skills/                 five skill capability interfaces
+├── layers/                 rendering layers (background, text, image)
+├── effects/                visual effects (blur, glow, particles)
+└── bin/
+    ├── orchestrate.rs      main CLI entry point
+    ├── renderer.rs         config.json → MP4 (ffmpeg-next)
+    ├── planner.rs          analysis.json / stub → config.json
+    └── compare.rs          SSIM frame comparison
 ```
-
----
-
-## Skills
-
-### Platform skills (invoke via `ingenious-reel orchestrate`)
-
-| Skill | Capability |
-|---|---|
-| `video-orchestrator` | Any video processing request — entry point |
-| `video-downloader` | Download only |
-| `video-transcriber` | Transcription only |
-| `video-analyzer` | Frame extraction and scene analysis |
-| `video-intelligence` | Summarisation, chapters, Q&A, reports |
-
-### Development workflow skills
-
-| Skill | Invoke when |
-|---|---|
-| `workspace-setup` | Starting change work (creates branch + baseline) |
-| `verify-before-done` | Before claiming any work is done |
-| `systematic-debugging` | Build failure, panic, unexpected output |
-| `write-commit` | Staging and committing |
-| `change-review` | Before merging non-trivial changes |
-
----
-
-## Rust crate dependencies
-
-### Foundation
-
-| Crate | Purpose |
-|---|---|
-| `tokio` | Async runtime |
-| `clap` | CLI |
-| `serde` / `serde_json` | Serialisation |
-| `toml` | Configuration |
-| `anyhow` + `thiserror` | Error handling |
-| `tracing` + `tracing-subscriber` | Structured logging |
-| `sqlx` | SQLite for run metadata |
-| `uuid` | Run identifiers |
-| `chrono` | Timestamps |
-| `rayon` | CPU parallelism |
-| `sysinfo` | Hardware detection |
-| `indicatif` | Progress bars |
-| `petgraph` | Workflow dependency graph |
-| `backoff` | Exponential retry |
-
-### Media
-
-| Crate | Purpose |
-|---|---|
-| `ffmpeg-next` | FFmpeg bindings — encoding, audio extraction, frames |
-| `image` + `imageproc` | Frame I/O, pixel ops |
-| `ab_glyph` | TTF/OTF font rasterisation (renderer) |
-| `symphonia` | Pure Rust audio decoding (evaluate) |
-
-### Speech-to-text (pending Phase 4 benchmark)
-
-| Crate | Backend |
-|---|---|
-| `whisper-rs` | whisper.cpp |
-| `sherpa-rs` | sherpa-onnx |
-| `transcribe-rs` | Multi-engine unified interface |
-
-### AI and intelligence
-
-| Crate | Purpose |
-|---|---|
-| `ort` | ONNX Runtime — model inference |
-| `fastembed` | Local embeddings for semantic search |
-| `llama-cpp-2` | Local LLM for summaries and Q&A (optional) |
-| `tantivy` | Full-text search over transcripts |
-
-### Renderer-specific
-
-| Crate | Purpose |
-|---|---|
-| `regex` | Hex colour validation |
-| `bitflags` | `RenderFlags` bitmask |
-| `rand` | Seeded RNG for particle system |
-| `once_cell` | Lazy global font cache |
-
----
-
-## config.json reference (renderer)
-
-| Key | Type | Description |
-|---|---|---|
-| `output.resolution` | `[w, h]` | Frame size in pixels |
-| `output.fps` | `int` | Frames per second |
-| `output.path` | `string` | Output MP4 path |
-| `output.crf` | `int` | H.264 quality (0 = lossless, 18 = high, 28 = low) |
-| `audio.source` | `string\|null` | Path to audio file for second-pass mux |
-| `audio.fade_out_s` | `float` | Fade-out duration |
-| `scenes[].id` | `string` | Unique scene identifier |
-| `scenes[].duration_s` | `float` | Scene length in seconds |
-| `scenes[].background.type` | `solid\|gradient\|image` | Background type |
-| `scenes[].layers[].type` | `text\|image` | Layer type |
-| `effects.particles.enabled` | `bool` | Enable particle system |
-| `effects.glow.enabled` | `bool` | Enable global glow |
-| `effects.vignette` | `0–1` | Vignette strength |
-
-**Animation types:** `none` `fade_in` `slide_up` `slide_down` `slide_left` `slide_right`
-
-**Easing functions:** `linear` `ease_in_quad` `ease_out_quad` `ease_in_out` `ease_in_cubic` `ease_out_cubic` `ease_in_out_cubic` `ease_out_expo` `ease_in_expo` `ease_out_back` `spring`
 
 ---
 
 ## Validation
 
+All four checks must pass before claiming any work is done:
+
 ```bash
 cargo fmt --check && cargo build && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-All four checks must pass before claiming any work is done.
+---
+
+## Contributing
+
+Contributions are welcome. Please read [AGENTS.md](AGENTS.md) for the project principles and working agreements before opening a PR. The short version:
+
+- One branch per change (`feat/…`, `fix/…`, `docs/…`).
+- Run the validation block above and show the output.
+- Humans own merges — do not merge your own PR.
 
 ---
 
 ## Documentation
 
-All design documentation lives in `memory/`:
+Design documentation lives in `memory/`:
 
 | Document | Contents |
 |---|---|
-| `memory/PRD.md` | Product requirements, v0.3 |
-| `memory/roadmap/phases.md` | Implementation phases and milestones |
-| `memory/research/stt-models.md` | STT engine comparison |
-| `memory/research/reference-repos.md` | Reference implementation analysis |
-| `memory/research/rust-ecosystem.md` | Rust crate evaluation |
-| `memory/architecture/ADR-001-rust-first.md` | Why Rust-first |
-| `memory/architecture/ADR-002-five-skills.md` | Five-skill architecture decision |
-| `memory/architecture/ADR-003-stt-engine.md` | STT engine selection (pending benchmark) |
-| `memory/architecture/ADR-004-persistence.md` | SQLite + filesystem persistence |
-| `memory/ideas/platform-ideas.md` | Captured ideas and future directions |
+| [`memory/PRD.md`](memory/PRD.md) | Product requirements |
+| [`memory/roadmap/phases.md`](memory/roadmap/phases.md) | Implementation phases and milestones |
+| [`memory/architecture/`](memory/architecture/) | ADR-001 through ADR-004 |
+| [`memory/research/`](memory/research/) | STT comparison, Rust ecosystem, reference analysis |
+| [`memory/ideas/platform-ideas.md`](memory/ideas/platform-ideas.md) | Captured ideas and future directions |
 
 ---
 
 ## Licence
 
-Apache-2.0 — see `LICENSE`.
+Apache-2.0 — see [`LICENSE`](LICENSE).
