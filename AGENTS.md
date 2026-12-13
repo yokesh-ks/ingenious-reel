@@ -153,6 +153,7 @@ any new skill in this file.
 | Debugging a build failure, panic or unexpected output | `systematic-debugging` |
 | Staging and committing | `write-commit` |
 | Getting a code review before merging | `change-review` |
+| Making or editing a video as HTML that renders to MP4 | `hyperframes` |
 
 ### Skill list
 
@@ -208,6 +209,41 @@ any new skill in this file.
   camera, renderer, materials, lighting, the animation system, and
   post-processing effects. Use when building or rebuilding an animation from a
   `config.json` scene description. Reference docs: `docs/reference/threejs/`.
+
+**HTML → MP4 video (HyperFrames)**
+
+Six sibling skills vendored from https://github.com/heygen-com/hyperframes
+(Apache-2.0). A video is an HTML file with `data-start` / `data-track-index`
+attributes and seekable animation; headless Chrome seeks each frame and FFmpeg
+encodes it. Read `hyperframes` first for the render contract.
+
+- `hyperframes` — entry point: the render contract, the work loop, and
+  references for format, motion, look, captions, film and storyboards.
+- `hyperframes-cli` — the CLI by job: scaffold, lint, frame checks, timeline
+  edits, preview, render, share, project history, and recovering from failures.
+- `hyperframes-registry` — ~450 catalogue blocks and components installed as
+  editable source (transitions, overlays, titles, kinetic type, charts, maps,
+  3D, camera moves). Check it before hand-building a named visual.
+- `media-use` — music, sound effects, images, icons, logos, voiceover,
+  transcripts, cutouts, LUTs, colour grades, and mixing placed audio.
+- `reverse-any-video` — rebuild a video file as an editable HyperFrames project,
+  checked against the original frame by frame.
+- `style-sampling` — a new episode in one of five proven styles: collage,
+  finance, animated science, 3D brand, 3D true crime explainers.
+
+Requirements: Node.js 22.19+ and FFmpeg on `PATH`. The CLI itself is not
+vendored — `hyperframes/scripts/plugin-cli.mjs` resolves and caches the
+published `hyperframes` package through `npx`, so the first run needs network
+access. The renderer also needs Chrome: it downloads one on first use, or set
+`HYPERFRAMES_BROWSER_PATH` to an installed browser if that download stalls.
+All six directories must stay siblings: skills link across them as
+`../hyperframes/...`. Telemetry has been stripped (see the patch list).
+
+Not installed: upstream's on-demand `figma`, `slideshow` and
+`remotion-to-hyperframes` skills. Add one with
+`npx skills add heygen-com/hyperframes --skill <name>`, then re-apply the
+patches. Vendored commit, local patches, and the update procedure:
+`.agents/skills/hyperframes/UPSTREAM.md`.
 
 **Platform workflow (exercise each skill end-to-end)**
 
