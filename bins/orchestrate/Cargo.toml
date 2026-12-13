@@ -1,0 +1,18 @@
+[package]
+name    = "orchestrate"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "orchestrate"
+path = "src/main.rs"
+
+[dependencies]
+clap       = { workspace = true }
+tokio      = { workspace = true }
+anyhow     = { workspace = true }
+ingenious-config    = { workspace = true }
+ingenious-skills    = { workspace = true }
+ingenious-storage   = { workspace = true }
+ingenious-media     = { workspace = true }
+ingenious-telemetry = { workspace = true }

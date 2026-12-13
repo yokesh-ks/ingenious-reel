@@ -1,0 +1,16 @@
+[package]
+name    = "planner"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "planner"
+path = "src/main.rs"
+
+[dependencies]
+clap       = { workspace = true }
+anyhow     = { workspace = true }
+serde_json = { workspace = true }
+once_cell  = { workspace = true }
+regex      = { workspace = true }
+ingenious-renderer = { workspace = true }
