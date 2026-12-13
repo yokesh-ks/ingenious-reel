@@ -1,0 +1,16 @@
+[package]
+name    = "renderer"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "renderer"
+path = "src/main.rs"
+
+[dependencies]
+clap        = { workspace = true }
+anyhow      = { workspace = true }
+bitflags    = { workspace = true }
+ffmpeg-next = { workspace = true }
+image       = { workspace = true }
+ingenious-renderer = { workspace = true }

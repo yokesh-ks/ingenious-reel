@@ -1,0 +1,14 @@
+[package]
+name    = "compare"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "compare"
+path = "src/main.rs"
+
+[dependencies]
+clap       = { workspace = true }
+anyhow     = { workspace = true }
+serde_json = { workspace = true }
+image      = { workspace = true }

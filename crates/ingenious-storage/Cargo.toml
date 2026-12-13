@@ -1,0 +1,17 @@
+[package]
+name    = "ingenious-storage"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+serde      = { workspace = true }
+serde_json = { workspace = true }
+sqlx       = { workspace = true }
+tokio      = { workspace = true }
+tracing    = { workspace = true }
+tempfile   = { workspace = true }
+uuid       = { workspace = true }
+chrono     = { workspace = true }
+thiserror  = { workspace = true }
+anyhow     = { workspace = true }
+ingenious-config = { workspace = true }
