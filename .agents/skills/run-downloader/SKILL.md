@@ -46,7 +46,7 @@ skip to the metadata-only path in step 3.
 **Live URL:**
 
 Use only a short video (< 2 minutes) to keep the run fast. Record the URL
-in `output/scratchpad/<branch>/downloader-run.md`.
+in `output/scratchpad/downloader-run.md`.
 
 ### 3. Run the downloader unit tests
 
@@ -102,7 +102,7 @@ For each run, verify:
 
 ### 8. Record the result
 
-Write `output/scratchpad/<branch>/downloader-run.md`:
+Write `output/scratchpad/downloader-run.md`:
 
 ```markdown
 # Downloader run: <date>
@@ -119,7 +119,7 @@ Write `output/scratchpad/<branch>/downloader-run.md`:
 
 - `cargo test media` passes (exit 0, 0 failures).
 - Metadata fields are populated for the fixture or downloaded file.
-- Result written to `output/scratchpad/<branch>/downloader-run.md`.
+- Result written to `output/scratchpad/downloader-run.md`.
 
 Run `verify-before-done` before claiming the downloader works.
 
@@ -131,5 +131,5 @@ Run `verify-before-done` before claiming the downloader works.
 
 ## Outputs
 
-- `output/scratchpad/<branch>/downloader-run.md` (git-ignored).
+- `output/scratchpad/downloader-run.md` (git-ignored).
 - Optionally `output/fixtures/sample.mp4` if a fixture was downloaded.
