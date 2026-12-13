@@ -248,6 +248,42 @@ drei 10.7, and gltf-transform 4.5. Each has WebGPU and TSL sections.
 - `threejs-react-three-fiber` — R3F 9.8 / drei 10.7 scene authoring,
   hooks, declarative animations and integration with the asset pipeline.
 
+**Three.js skills (FreekHeijting / OpenAEC Foundation)**
+
+Twenty-four deterministic skills vendored from
+https://github.com/FreekHeijting/Three.js-Claude-Skill-Package (MIT).
+Covers Three.js r160+, WebGPU, React Three Fiber, Drei, physics, IFC, and XR.
+Each skill has SKILL.md, methods.md, examples.md and anti-patterns.md.
+
+- `threejs-core-scene-graph` — Object3D hierarchy, traversal, layers, fog,
+  coordinate conversion.
+- `threejs-core-renderer` — WebGLRenderer, tone mapping, colour management,
+  render targets, resize.
+- `threejs-core-math` — Vector3, Matrix4, Quaternion, Euler, Color, MathUtils.
+- `threejs-core-raycaster` — mouse picking, hover, InstancedMesh picking, layers.
+- `threejs-syntax-geometries` — BufferGeometry, built-ins, InstancedMesh, extrude.
+- `threejs-syntax-materials` — material types, PBR, texture maps, colour space.
+- `threejs-syntax-shaders` — ShaderMaterial, GLSL, uniforms, onBeforeCompile.
+- `threejs-syntax-loaders` — GLTF, DRACO, KTX2, Texture and HDR loaders.
+- `threejs-syntax-controls` — OrbitControls, MapControls, Fly, Transform controls.
+- `threejs-impl-lighting` — light types, IBL, PMREM, HDR environments.
+- `threejs-impl-shadows` — shadow maps, bias, common artefacts.
+- `threejs-impl-animation` — AnimationMixer, crossfade, skeletal GLTF.
+- `threejs-impl-post-processing` — EffectComposer, pmndrs/postprocessing, bloom,
+  SSAO.
+- `threejs-impl-physics` — cannon-es and Rapier integration.
+- `threejs-impl-react-three-fiber` — R3F Canvas, hooks, events.
+- `threejs-impl-drei` — 150+ Drei helpers.
+- `threejs-impl-webgpu` — WebGPURenderer, TSL, compute shaders.
+- `threejs-impl-ifc-viewer` — web-ifc, @thatopen/components.
+- `threejs-impl-audio` — 3D spatial audio.
+- `threejs-impl-xr` — WebXR, controllers, hand tracking, hit testing.
+- `threejs-errors-performance` — memory leaks, dispose, draw-call debugging.
+- `threejs-errors-rendering` — black screen, colour issues, z-fighting, shadow
+  artefacts.
+- `threejs-agents-scene-builder` — scene composition decision trees.
+- `threejs-agents-model-optimizer` — GLTF pipeline: Draco, KTX2, LOD.
+
 **HTML → MP4 video (HyperFrames)**
 
 Six sibling skills vendored from https://github.com/heygen-com/hyperframes
