@@ -169,6 +169,13 @@ any new skill in this file.
 - `change-review` — dispatches an independent reviewer subagent (request
   mode) or evaluates incoming feedback rigorously (receive mode).
 
+**FFmpeg video editing**
+
+- `ffmpeg-skill` — local video/audio editor: cut, join, reframe, speed, captions,
+  overlays, silence removal, sync, loudness, HDR to SDR, and platform exports.
+  41 Python stdlib scripts in `.agents/skills/ffmpeg-skill/scripts/`; needs
+  FFmpeg 6.1+ and Python 3.10+. Source: https://github.com/kajisho5/ffmpeg-skill
+
 **Three.js render**
 
 - `threejs-render` — Three.js render pipeline for animation reproduction: scene,
