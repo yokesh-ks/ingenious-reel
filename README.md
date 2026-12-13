@@ -1,6 +1,6 @@
 # Ingenious Reel
 
-[![Build](https://img.shields.io/github/actions/workflow/status/yokesh-ks/ingenious-reel/ci.yml?branch=main)](https://github.com/yokesh-ks/ingenious-reel/actions)
+[![CI](https://img.shields.io/github/actions/workflow/status/yokesh-ks/ingenious-reel/ci.yml?branch=main&label=CI)](https://github.com/yokesh-ks/ingenious-reel/actions/workflows/ci.yml)
 [![Licence](https://img.shields.io/badge/licence-Apache--2.0-blue)](#licence)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)](#requirements)
 
@@ -46,23 +46,41 @@ compare               SSIM frame diff against reference
 
 ---
 
-## Requirements
+## Installation
 
-| Dependency | macOS | Linux | Windows |
-|---|---|---|---|
-| Rust (stable) | `rustup` | `rustup` | `rustup` |
-| FFmpeg | `brew install ffmpeg` | `apt install ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev pkg-config` | see `scripts/install-deps.ps1` |
-| yt-dlp | `brew install yt-dlp` | `pip install yt-dlp` | see `scripts/install-deps.ps1` |
-| whisper-cli | bundled via `whisper-rs` | bundled | bundled |
-
-Or run the platform script once after cloning:
+**Prerequisites:** [Rust](https://rustup.rs) must be installed first (macOS/Linux/Windows).
 
 ```bash
-# macOS / Linux
-bash scripts/install-deps.sh
+git clone https://github.com/yokesh-ks/ingenious-reel.git
+cd ingenious-reel
+make setup
+```
 
-# Windows (PowerShell)
-.\scripts\install-deps.ps1
+`make setup` runs in one shot:
+
+1. Installs FFmpeg, pkg-config dev headers, Python 3.11+, and yt-dlp.
+2. Builds [whisper.cpp](https://github.com/ggerganov/whisper.cpp) from source and downloads the `ggml-base.en` model (~150 MB).
+3. Runs `cargo build`.
+4. Runs the test suite.
+5. Prints a pass / warn / fail checklist for every component.
+
+> **macOS** — Homebrew is used if available; Xcode Command Line Tools are required for whisper.cpp.  
+> **Linux** — `apt` or `dnf` is detected automatically.  
+> **Windows** — see [`scripts/install-deps.ps1`](scripts/install-deps.ps1) for PowerShell instructions.
+
+### Verify after setup
+
+```bash
+make verify
+```
+
+Re-runs the full checklist at any time. Exit code 0 = all required checks pass.
+
+### Advanced options
+
+```bash
+make setup-no-whisper      # skip whisper.cpp build (transcription unavailable)
+bash scripts/setup.sh --release   # also build release binaries
 ```
 
 ---
@@ -70,14 +88,15 @@ bash scripts/install-deps.sh
 ## Build
 
 ```bash
-cargo build --release
+make build          # debug build
+make build-release  # release build
 ```
 
-Produces four binaries in `target/release/`:
+Produces four binaries in `target/debug/` (or `target/release/`):
 
 | Binary | Purpose |
 |---|---|
-| `ingenious-reel` | Main CLI — orchestrate, transcribe, analyse |
+| `orchestrate` | Main CLI — download, transcribe, analyse, report |
 | `renderer` | Render `config.json` → MP4 |
 | `planner` | Generate a `config.json` scaffold from analysis output |
 | `compare` | SSIM frame diff between two render outputs |
@@ -89,7 +108,7 @@ Produces four binaries in `target/release/`:
 ### Transcribe a video
 
 ```bash
-ingenious-reel orchestrate \
+./target/debug/orchestrate \
   --url "https://youtube.com/watch?v=EXAMPLE" \
   --workflow transcribe
 # → runs/{run-id}/transcript/transcript.vtt
@@ -98,7 +117,7 @@ ingenious-reel orchestrate \
 ### Full analysis and report
 
 ```bash
-ingenious-reel orchestrate \
+./target/debug/orchestrate \
   --url "https://youtube.com/watch?v=EXAMPLE" \
   --workflow full
 # → runs/{run-id}/report/report.md
@@ -107,13 +126,13 @@ ingenious-reel orchestrate \
 ### Resume an interrupted run
 
 ```bash
-ingenious-reel orchestrate --resume {run-id}
+./target/debug/orchestrate --resume {run-id}
 ```
 
 ### List all runs
 
 ```bash
-ingenious-reel runs list
+./target/debug/orchestrate runs list
 ```
 
 ### Render from a config
@@ -173,12 +192,31 @@ src/
 
 ---
 
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `error: linking with cc failed` on macOS | Run `xcode-select --install` |
+| `pkg-config: command not found` | macOS: `brew install pkgconf` · Linux: `apt install pkg-config` |
+| `libavcodec not found` | macOS: `brew install ffmpeg` · Linux: `apt install libavcodec-dev` |
+| `yt-dlp: command not found` | `pip install 'yt-dlp>=2025.01.01'` or `brew install yt-dlp` |
+| `whisper-cli: command not found` | `bash scripts/install-whisper.sh` |
+| `cmake: command not found` (whisper build) | macOS: `brew install cmake` · Linux: `apt install cmake` |
+| Whisper build fails on Apple Silicon | Ensure Xcode CLT ≥ 15: `softwareupdate --install -a` |
+| Model download stalls | Re-run `bash scripts/install-whisper.sh` — it resumes |
+| `~/.local/bin` not in PATH | Add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc` or `~/.bashrc` |
+
+Re-run `make verify` after any fix to confirm all checks pass.
+
+---
+
 ## Validation
 
 All four checks must pass before claiming any work is done:
 
 ```bash
-cargo fmt --check && cargo build && cargo clippy --all-targets -- -D warnings && cargo test
+make check
+# expands to: cargo fmt --check && cargo build && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
 ---

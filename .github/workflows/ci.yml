@@ -1,0 +1,127 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  # ── Format check (fast, runs first) ─────────────────────────────────────────
+  fmt:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: cargo fmt --check
+        run: cargo fmt --check
+
+  # ── Build + Clippy + Test matrix ──────────────────────────────────────────────
+  build:
+    name: Build · ${{ matrix.os }}
+    needs: fmt
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # ── Rust toolchain ───────────────────────────────────────────────────────
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      # ── Rust cache (speeds up rebuilds significantly) ────────────────────────
+      - uses: Swatinem/rust-cache@v2
+
+      # ── System dependencies ──────────────────────────────────────────────────
+      - name: Install FFmpeg (Ubuntu)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y \
+            ffmpeg \
+            pkg-config \
+            libavcodec-dev \
+            libavformat-dev \
+            libavutil-dev \
+            libavfilter-dev \
+            libavdevice-dev \
+            libswscale-dev \
+            libswresample-dev
+
+      - name: Install FFmpeg (macOS)
+        if: matrix.os == 'macos-latest'
+        run: brew install ffmpeg pkgconf
+
+      # ── Build ────────────────────────────────────────────────────────────────
+      - name: cargo build
+        run: cargo build --all-targets
+
+      # ── Clippy ───────────────────────────────────────────────────────────────
+      - name: cargo clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      # ── Tests ────────────────────────────────────────────────────────────────
+      - name: cargo test
+        run: cargo test
+
+  # ── install-deps.sh smoke test (Linux only) ───────────────────────────────────
+  install-script:
+    name: install-deps.sh smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run install-deps.sh
+        run: bash scripts/install-deps.sh
+
+      - name: Verify ffmpeg
+        run: |
+          command -v ffmpeg
+          ffmpeg -version 2>&1 | head -1
+
+      - name: Verify yt-dlp
+        run: |
+          command -v yt-dlp
+          yt-dlp --version
+
+  # ── Windows (build only, no FFmpeg dev headers available easily) ──────────────
+  build-windows:
+    name: Build · windows-latest
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      # Install FFmpeg via winget (GitHub-hosted runners have winget available)
+      - name: Install FFmpeg (Windows)
+        shell: pwsh
+        run: |
+          winget install --id=Gyan.FFmpeg --source=winget --accept-package-agreements --accept-source-agreements --silent
+          # Reload PATH
+          $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
+          ffmpeg -version 2>&1 | Select-Object -First 1
+
+      # Windows build may fail on FFmpeg-next headers; treat as best-effort
+      - name: cargo build (best-effort)
+        shell: pwsh
+        continue-on-error: true
+        run: cargo build --all-targets
+
+      - name: cargo test (no FFmpeg-next required tests)
+        shell: pwsh
+        run: cargo test --lib

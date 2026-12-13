@@ -170,6 +170,8 @@ any new skill in this file.
 
 **Platform workflow (exercise each skill end-to-end)**
 
+- `fixture-setup` — downloads and caches the canonical test video
+  (`output/fixtures/sample.mp4` + `.wav`); run this first on a fresh clone.
 - `run-downloader` — validates yt-dlp integration: version check,
   `DownloadOutput` field population, metadata extraction, caption files.
 - `run-transcriber` — validates whisper-cli integration: WAV prerequisite
