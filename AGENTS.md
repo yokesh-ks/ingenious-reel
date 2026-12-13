@@ -176,6 +176,19 @@ any new skill in this file.
   41 Python stdlib scripts in `.agents/skills/ffmpeg-skill/scripts/`; needs
   FFmpeg 6.1+ and Python 3.10+. Source: https://github.com/kajisho5/ffmpeg-skill
 
+**Talking-head reel editing**
+
+- `ghost-editor` — raw talking-head recording to finished vertical 1080x1920
+  reel: best-take selection, pause trimming, word-timed captions that never
+  cover the face, motion scenes, SFX mixed against the voice, checked B-roll.
+  19 named styles, 101 Python scripts + a Node/HyperFrames renderer in
+  `.agents/skills/ghost-editor/`. Needs ffmpeg (libvpx + libass), Node 18+,
+  and the `~/.venvs/media` / `~/.venvs/mlxw` venvs; check with
+  `bash .agents/skills/ghost-editor/scripts/doctor.sh`. Source:
+  https://github.com/kurbaitaev/ghost-editor (MIT). Its Paper Shaders bundle
+  source lives at `tools/paper/` (repo root, build-time only — the bundle
+  ships prebuilt in `templates/vendor/hf-paper.js`).
+
 **Three.js render**
 
 - `threejs-render` — Three.js render pipeline for animation reproduction: scene,

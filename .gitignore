@@ -19,3 +19,25 @@
 
 # Git worktrees
 /.worktrees/
+
+# ghost-editor Paper Shaders build (esbuild dev deps only; the bundle ships
+# prebuilt in .agents/skills/ghost-editor/templates/vendor/)
+/tools/paper/node_modules/
+
+# ghost-editor library/ (now at project root; media rebuilt by scripts, manifests committed)
+library/sfx/*.wav
+!library/sfx/cc0-*.wav
+library/memes/*/clip.webm
+library/memes/*/image.png
+library/memes/*/preview.png
+library/audition.html
+library/music/*.mp3
+library/models/*.onnx
+library/emoji/*
+!library/emoji/set.json
+library/luts/*
+!library/luts/looks.json
+library/me/
+library/vision-cache/
+library/toolchain/
+library/style-previews/
