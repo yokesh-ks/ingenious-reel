@@ -41,3 +41,11 @@ library/me/
 library/vision-cache/
 library/toolchain/
 library/style-previews/
+
+# Python bytecode (from scripts/ editing pipeline)
+__pycache__/
+*.pyc
+.venv-df/
+
+# recipes catalog tracking (auto-generated per style run)
+recipes/*/catalog.json

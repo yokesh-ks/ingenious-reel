@@ -37,10 +37,13 @@ import struct
 import subprocess
 import zlib
 
-SKILL = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-X264_THREADS = open(os.path.join(SKILL, "scripts", "X264_THREADS")).read().strip()  # every libx264 encode (scripts/x264.py)
+_LIB_DIR  = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS   = os.path.dirname(_LIB_DIR)
+PROJECT   = os.path.dirname(SCRIPTS)
+SKILL     = os.path.join(PROJECT, ".agents", "skills", "ghost-editor")
+X264_THREADS = open(os.path.join(SCRIPTS, "X264_THREADS")).read().strip()  # every libx264 encode (scripts/x264.py)
 import sys as _sys
-_sys.path.insert(0, os.path.join(SKILL, "scripts"))
+_sys.path.insert(0, SCRIPTS)
 from paths import LIBRARY_DIR  # noqa: E402
 LIB = LIBRARY_DIR
 FONTS = os.path.join(SKILL, "templates", "fonts")

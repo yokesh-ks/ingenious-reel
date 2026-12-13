@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Check everything ghost-editor needs on this machine, and say how to fix what's missing.
 #   bash scripts/setup/doctor.sh
-S="$(cd "$(dirname "$0")/.." && pwd)"
+S="$(cd "$(dirname "$0")/../.." && pwd)"
+SKILL="$S/.agents/skills/ghost-editor"
 ok=0; bad=0
 source "$S/scripts/lib/venv.sh"
 # Fix hints: Homebrew on macOS, winget on Windows (Git Bash / MSYS).
@@ -84,7 +85,7 @@ if [ -n "$ELEVENLABS_API_KEY" ] || grep -qs '^ELEVENLABS_API_KEY=' "$S/.env"; th
 { [ -x "${DF_VENV:-$S/.venv-df}/bin/deepFilter" ] || [ -x "${DF_VENV:-$S/.venv-df}/Scripts/deepFilter.exe" ]; } && pass "DeepFilterNet (scripts/audio/denoise.sh)" || echo "  opt   DeepFilterNet not set up: scripts/audio/denoise.sh installs it on first use (needs python3.11 + uv)"
 
 echo "optional tools (the core skill works without them)"
-[ -f "$S/templates/vendor/hf-paper.js" ] && pass "Paper Shaders bundle (templates/vendor/hf-paper.js)" || fail "templates/vendor/hf-paper.js (shader looks)" "git checkout templates/vendor, or rebuild: cd $S/tools/paper && npm install && node build-vendor.mjs"
+[ -f "$SKILL/templates/vendor/hf-paper.js" ] && pass "Paper Shaders bundle (templates/vendor/hf-paper.js)" || fail "templates/vendor/hf-paper.js (shader looks)" "git checkout templates/vendor, or rebuild: cd $S/tools/paper && npm install && node build-vendor.mjs"
 e=$(ls "$S"/library/emoji/*.webm 2>/dev/null | wc -l | tr -d ' ')
 [ "$e" -ge 30 ] && pass "animated emoji ($e Fluent webm)" || echo "  opt   animated emoji not fetched: emoji beats fall back to the font glyph -> python3 -I $S/scripts/assets/emoji_fetch.py (needs ffmpeg libvpx-vp9)"
 l=$(ls "$S"/library/luts/*.cube 2>/dev/null | wc -l | tr -d ' ')
@@ -96,7 +97,7 @@ venv_ok "${AUDIOQA_VENV:-$HOME/.venvs/ghost-audioqa}" && pass "audio QA venv (va
 venv_ok "${CAPTIONS_VENV:-$HOME/.venvs/ghost-captions}" && pass "caption metrics venv (scripts/captions/font_metrics.py)" || echo "  opt   caption metrics venv not set up: only needed to add a font to the caption templates -> bash $S/scripts/setup/setup_captions.sh"
 
 echo "recipes"
-ls "$S"/templates/fonts/inter-tight-cyrillic.woff2 "$S"/templates/fonts/playfair-display-italic-cyrillic.woff2 >/dev/null 2>&1 && pass "Seoul list / RESULT fonts (Inter Tight, Playfair Display, OFL)" || fail "templates/fonts/inter-tight-*.woff2" "git -C $S checkout templates/fonts"
+ls "$S"/assets/fonts/inter-tight-cyrillic.woff2 "$S"/assets/fonts/playfair-display-italic-cyrillic.woff2 >/dev/null 2>&1 && pass "Seoul list / RESULT fonts (Inter Tight, Playfair Display, OFL)" || fail "assets/fonts/inter-tight-*.woff2" "git -C $S checkout assets/fonts"
 miss=""; for e in waving-hand hand-splayed point-right running yum eyes fire; do [ -f "$S/library/emoji/$e.webm" ] || miss="$miss,$e"; done
 [ -z "$miss" ] && pass "Seoul list emoji (hands, eyes, runner, yum, fire)" || echo "  opt   Seoul list emoji missing (${miss#,}) -> python3 -I $S/scripts/assets/emoji_fetch.py --only ${miss#,}"
 [ -f "$S/library/sfx/send-swoosh.wav" ] && pass "Seoul list send sound (send-swoosh)" || echo "  opt   send-swoosh not fetched (Seoul list outro) -> python3 $S/scripts/audio/sfx_fetch.py --only send-swoosh"
@@ -106,7 +107,7 @@ n=$(ls "$S"/library/sfx/*.wav 2>/dev/null | wc -l | tr -d ' ')
 [ "$n" -ge 30 ] && pass "sfx kit ($n files)" || fail "sfx kit ($n files)" "python3 $S/scripts/setup/library_restore.py --sfx-only"
 m=$(ls "$S"/library/memes/*/clip.webm "$S"/library/memes/*/image.png 2>/dev/null | wc -l | tr -d ' ')
 if [ "$m" -ge 1 ]; then pass "memes ($m)"
-elif [ -f "$S/.public-edition" ]; then echo "  opt   memes: none (public edition; add clips you have rights to with scripts/assets/meme_add.py)"
+elif [ -f "$SKILL/.public-edition" ]; then echo "  opt   memes: none (public edition; add clips you have rights to with scripts/assets/meme_add.py)"
 else fail "memes" "python3 $S/scripts/setup/library_restore.py --memes-only"; fi
 ls "$S"/library/music/*.mp3 >/dev/null 2>&1 && pass "music beds" || fail "music beds" "python3 $S/scripts/setup/library_restore.py --music-only"
 

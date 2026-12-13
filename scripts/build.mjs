@@ -41,6 +41,7 @@ import { findTaste, loadTaste, applyTaste, checkTaste, bannedSfx } from "./lib/t
 import { STAN_CSS, isStanBeat, stanPrepare, stanBeat, stanPipTweens, buildChestCaptions, stanMatteWindows } from "./lib/stan.mjs";
 
 const SKILL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const GHOST_SKILL = path.join(SKILL, ".agents", "skills", "ghost-editor");
 const LIB = path.join(SKILL, "library");
 // the pinned HyperFrames CLI (scripts/HF_VERSION; an HF_VERSION env var overrides it), same as hf.sh / hf_version.py
 const HF = `hyperframes@${process.env.HF_VERSION || fs.readFileSync(path.join(SKILL, "scripts", "HF_VERSION"), "utf8").trim()}`;
@@ -66,7 +67,7 @@ if (rawSpec.style) {
 }
 // taste.json (the user's corrections and the skill's learned rules, across reels) fills what reel.json leaves unset:
 // preset < taste < reel.json. Its checks run after the SFX rules.
-const taste = loadTaste(findTaste({ proj, skill: SKILL }));
+const taste = loadTaste(findTaste({ proj, skill: GHOST_SKILL }));
 const { spec, applied: tasteApplied } = applyTaste(deepMerge(preset, rawSpec), rawSpec, taste);
 const BANNED_SFX = bannedSfx(taste);
 
@@ -162,7 +163,7 @@ for (const [from, to] of Object.entries(spec.captions?.phrases || {})) {
 // ---------- assets ----------
 const A = path.join(proj, "assets");
 for (const d of ["sfx", "memes", "icons", "fonts"]) fs.mkdirSync(path.join(A, d), { recursive: true });
-for (const f of fs.readdirSync(path.join(SKILL, "templates", "fonts"))) fs.copyFileSync(path.join(SKILL, "templates", "fonts", f), path.join(A, "fonts", f));
+for (const f of fs.readdirSync(path.join(SKILL, "assets", "fonts"))) fs.copyFileSync(path.join(SKILL, "assets", "fonts", f), path.join(A, "fonts", f));
 
 const sfxManifest = JSON.parse(fs.readFileSync(path.join(LIB, "sfx", "manifest.json"), "utf8"));
 const memeLib = (id) => {
@@ -280,7 +281,7 @@ if (spec.look && (spec.look.grade || spec.look.film) && !spec.look.asked) {
 if (spec.look?.film) {
   const plate = spec.look.plate || "assets/talk.film.mp4";
   const fp = path.resolve(proj, plate), sp = path.resolve(proj, SRC);
-  const cmd = `${PY} ${path.join(SKILL, "scripts", "film_look.py")} apply ${SRC} ${plate} --look ${spec.look.film}` +
+  const cmd = `${PY} ${path.join(SKILL, "scripts", "visual", "film_look.py")} apply ${SRC} ${plate} --look ${spec.look.film}` +
     (spec.look.grain != null ? ` --grain ${spec.look.grain}` : "") + (spec.look.halation != null ? ` --halation ${spec.look.halation}` : "");
   if (!fs.existsSync(fp) || fs.statSync(fp).mtimeMs < fs.statSync(sp).mtimeMs) die(`look.film: grade the plate first (in ${proj}):\n  ${cmd}`);
   SRC = plate;
@@ -297,7 +298,7 @@ if (spec.look?.cutout) {
   const dur = parseFloat(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", sp]).toString());
   const kebab = (k) => k.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
   const opts = Object.entries(lc).filter(([k]) => !["fx", "plate", "model", "batch", "ramp", "at"].includes(k));
-  const cmd = `${WIN ? venvPython(venvDefault("MATTE_VENV", "ghost-matte")) : (process.env.MATTE_VENV || "~/.venvs/ghost-matte") + "/bin/python"} ${path.join(SKILL, "scripts", "cutout_fx.py")} ${lc.fx} ${SRC}` +
+  const cmd = `${WIN ? venvPython(venvDefault("MATTE_VENV", "ghost-matte")) : (process.env.MATTE_VENV || "~/.venvs/ghost-matte") + "/bin/python"} ${path.join(SKILL, "scripts", "visual", "cutout_fx.py")} ${lc.fx} ${SRC}` +
     ` --ss 0 --t ${dur} --at 0 --ramp 0 --model ${lc.model || "lite@512"} --batch ${lc.batch ?? 4} -o ${plate}` +
     opts.map(([k, v]) => ` --${kebab(k)} '${v}'`).join("");
   let sig = null;
@@ -331,7 +332,7 @@ const takeAudio = takes.map((k, i) => `
 let txHtml = "";
 if (spec.transitions) {
   const tp = path.join(proj, "build", "transitions.json");
-  const fresh = `${PY} ${path.join(SKILL, "scripts", "transitions.py")} reel ${proj}`;
+  const fresh = `${PY} ${path.join(SKILL, "scripts", "visual", "transitions.py")} reel ${proj}`;
   if (!fs.existsSync(tp)) die(`transitions: render them first:\n  ${fresh}`);
   const txs = JSON.parse(fs.readFileSync(tp, "utf8"));
   const txSpec = (i) => (Array.isArray(spec.transitions) ? spec.transitions.find((x) => x.after === i) : spec.transitions) || {};
@@ -375,7 +376,7 @@ const cutoutBeats = (spec.beats || []).filter((b) => b.type === "cutout");
 const cutoutWins = []; // -> build/cutouts.json, what each window was cut from (qa.py re-counts the clips)
 if (cutoutBeats.length) {
   const py = venvPython(venvDefault("MATTE_VENV", "ghost-matte"));
-  if (!fs.existsSync(py)) die(`cutout beats need the matte venv: bash ${path.join(SKILL, "scripts", "setup_matte.sh")}`);
+  if (!fs.existsSync(py)) die(`cutout beats need the matte venv: bash ${path.join(SKILL, "scripts", "setup", "setup_matte.sh")}`);
   const [fn, fd] = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0",
     path.resolve(proj, SRC)]).toString().trim().split("/").map(Number);
   const srcFps = fn / (fd || 1);
@@ -398,7 +399,7 @@ if (cutoutBeats.length) {
     const model = b.model || spec.cutout?.model || "lite@1024";
     // --ss with 6 decimals and --t half a frame short of the window: ffmpeg's input seek then returns exactly these nSrc
     // frames at every phase of the grid (3 decimals, or t = n/fps, lose a frame on some phases; tests/test_cutout_fx.py)
-    const args = [path.join(SKILL, "scripts", "cutout_fx.py"), b.fx, path.resolve(proj, SRC), "--ss", ss.toFixed(6),
+    const args = [path.join(SKILL, "scripts", "visual", "cutout_fx.py"), b.fx, path.resolve(proj, SRC), "--ss", ss.toFixed(6),
       "--t", ((nSrc + extra - 0.5) / srcFps).toFixed(6), "--at", ss.toFixed(6), "--no-audio", "-o", path.join(proj, rel), "--model", model];
     const o = { ...b };
     if (b.fx === "sticker") {
@@ -474,9 +475,9 @@ if (spec.matte || panelMatte.length) {
   const venv = venvDefault("MATTE_VENV", "ghost-matte");
   const py = venvPython(venv);
   if (!spec.matte && !fs.existsSync(py)) {
-    warn.push(`panels behind the speaker need the matte venv (bash ${path.join(SKILL, "scripts", "setup_matte.sh")}); without it the panels cover the speaker's head`);
+    warn.push(`panels behind the speaker need the matte venv (bash ${path.join(SKILL, "scripts", "setup", "setup_matte.sh")}); without it the panels cover the speaker's head`);
   } else if (mcfg.engine !== "hyperframes" && fs.existsSync(py)) {
-    const args = [path.join(SKILL, "scripts", "matte.py"), path.resolve(proj, SRC), "-o", mp];
+    const args = [path.join(SKILL, "scripts", "visual", "matte.py"), path.resolve(proj, SRC), "-o", mp];
     if (ranges.length && !mcfg.all) args.push("--ranges", ranges.join(","));
     if (mcfg.model) args.push("--model", mcfg.model);
     if (mcfg.stride) args.push("--stride", String(mcfg.stride));
@@ -485,7 +486,7 @@ if (spec.matte || panelMatte.length) {
     execFileSync(py, args, { stdio: ["ignore", "inherit", "inherit"], cwd: proj, maxBuffer: 1 << 28 });
     panelMatteOk = panelMatte.length > 0;
   } else if (!fs.existsSync(mp)) {
-    if (mcfg.engine !== "hyperframes") warn.push(`matte: BiRefNet venv not set up (bash ${path.join(SKILL, "scripts", "setup_matte.sh")}); used hyperframes remove-background (u2net: softer, jumpier edges)`);
+    if (mcfg.engine !== "hyperframes") warn.push(`matte: BiRefNet venv not set up (bash ${path.join(SKILL, "scripts", "setup", "setup_matte.sh")}); used hyperframes remove-background (u2net: softer, jumpier edges)`);
     console.log("cutting the speaker out (hyperframes remove-background, ~4 fps; cached in assets/talk-matte.webm)...");
     npxSync(["-y", HF, "remove-background", path.resolve(proj, SRC), "-o", mp], { stdio: ["ignore", "ignore", "pipe"], cwd: proj, maxBuffer: 1 << 28 }); console.log("  matte done");
   }

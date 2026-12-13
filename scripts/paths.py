@@ -8,12 +8,9 @@ redirect assets without touching the skill.
 """
 import os
 
-_SCRIPTS = os.path.dirname(os.path.abspath(__file__))   # scripts/
-_SKILL   = os.path.dirname(_SCRIPTS)                     # ghost-editor/
-_SKILLS  = os.path.dirname(_SKILL)                       # skills/
-_AGENTS  = os.path.dirname(_SKILLS)                      # .agents/
-PROJECT_DIR = os.path.dirname(_AGENTS)                   # project root
+_SCRIPTS    = os.path.dirname(os.path.abspath(__file__))             # project_root/scripts/
+PROJECT_DIR = os.path.dirname(_SCRIPTS)                              # project root
+SKILL_DIR   = os.path.join(PROJECT_DIR, ".agents", "skills", "ghost-editor")
 
-SCRIPTS_DIR  = _SCRIPTS
-SKILL_DIR    = _SKILL
-LIBRARY_DIR  = os.environ.get("IR_LIBRARY_DIR") or os.path.join(PROJECT_DIR, "library")
+SCRIPTS_DIR = _SCRIPTS
+LIBRARY_DIR = os.environ.get("IR_LIBRARY_DIR") or os.path.join(PROJECT_DIR, "library")
