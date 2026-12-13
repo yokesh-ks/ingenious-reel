@@ -215,6 +215,39 @@ any new skill in this file.
   post-processing effects. Use when building or rebuilding an animation from a
   `config.json` scene description. Reference docs: `docs/reference/threejs/`.
 
+**Three.js skills (CloudAI-X)**
+
+Thirteen sibling skills vendored from https://github.com/CloudAI-X/threejs-skills
+(MIT). Each skill has verified knowledge of three@0.186, React Three Fiber 9.8,
+drei 10.7, and gltf-transform 4.5. Each has WebGPU and TSL sections.
+
+- `threejs-fundamentals` — scene, cameras, renderer, animation loop, transforms,
+  core math and cleanup. Start here when creating a Three.js scene from scratch.
+- `threejs-geometry` — built-in shapes, 3D text, vertex buffers, merging,
+  instancing, batching, point clouds and lines.
+- `threejs-materials` — unlit, diffuse, specular, PBR, toon, point and line
+  materials; blending, stencil, environment response; WebGPU node materials.
+- `threejs-lighting` — light types, physical units, shadow maps, HDR environments,
+  light probes and lighting performance.
+- `threejs-textures` — loading, compression, formats, UV mapping, texture arrays,
+  and disposal.
+- `threejs-loaders` — glTF with Draco/meshopt/KTX2, other formats, HDR/EXR,
+  progress, caching, cloning and disposal.
+- `threejs-animation` — keyframe, skeletal and morph-target animation, procedural
+  motion, clip blending and crossfading.
+- `threejs-shaders` — custom GLSL and node-based shaders; uniforms, attributes,
+  raw shader materials, and TSL equivalents.
+- `threejs-postprocessing` — composer pass chains, bloom, DOF, AO, custom screen
+  effects, and the WebGPU node pipeline.
+- `threejs-interaction` — raycasting, camera controls, transform gizmos, drag,
+  hover, and box selection.
+- `threejs-performance` — render stats, memory, draw-call reduction, LOD, fill
+  rate, shadow and CPU optimisations, GPU compute for particles.
+- `threejs-asset-pipeline` — gltf-transform optimise/compress/validate, Draco,
+  meshopt, KTX2, WebP/AVIF textures, gltfjsx for React.
+- `threejs-react-three-fiber` — R3F 9.8 / drei 10.7 scene authoring,
+  hooks, declarative animations and integration with the asset pipeline.
+
 **HTML → MP4 video (HyperFrames)**
 
 Six sibling skills vendored from https://github.com/heygen-com/hyperframes
