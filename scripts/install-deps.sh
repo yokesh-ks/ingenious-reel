@@ -8,10 +8,12 @@
 set -euo pipefail
 
 PACKAGES_BREW="ffmpeg pkgconf python@3.11"
-PACKAGES_APT="ffmpeg pkg-config libavcodec-dev libavformat-dev libavutil-dev libavfilter-dev libavdevice-dev libswscale-dev libswresample-dev python3.11 python3.11-venv"
-PACKAGES_DNF="ffmpeg-free ffmpeg-free-devel pkgconf-pkg-config python3.11"
-PACKAGES_PACMAN="ffmpeg pkgconf python311"
-PACKAGES_ZYPPER="ffmpeg pkgconf python311"
+PACKAGES_APT_BASE="ffmpeg pkg-config libavcodec-dev libavformat-dev libavutil-dev libavfilter-dev libavdevice-dev libswscale-dev libswresample-dev"
+PACKAGES_APT_PYTHON="python3.11 python3.11-venv"
+PACKAGES_APT_PYTHON_FALLBACK="python3 python3-venv"
+PACKAGES_DNF="ffmpeg-free ffmpeg-free-devel pkgconf-pkg-config python3"
+PACKAGES_PACMAN="ffmpeg pkgconf python"
+PACKAGES_ZYPPER="ffmpeg pkgconf python3"
 
 # Minimum yt-dlp version for YouTube Shorts (SABR) support
 YTDLP_MIN="2025.01.01"
@@ -131,7 +133,16 @@ install_debian() {
     info "Debian/Ubuntu detected."
     sudo apt-get update -qq
     # shellcheck disable=SC2086
-    sudo apt-get install -y ${PACKAGES_APT}
+    sudo apt-get install -y ${PACKAGES_APT_BASE}
+    # Try python3.11 first; fall back to python3 (3.12+ on Ubuntu 24.04)
+    # shellcheck disable=SC2086
+    if sudo apt-get install -y ${PACKAGES_APT_PYTHON} 2>/dev/null; then
+        info "Python 3.11 installed."
+    else
+        warn "python3.11 not available in apt — installing python3 (3.12+ on Ubuntu 24.04 satisfies the ≥3.11 requirement)."
+        # shellcheck disable=SC2086
+        sudo apt-get install -y ${PACKAGES_APT_PYTHON_FALLBACK}
+    fi
 }
 
 install_fedora() {
