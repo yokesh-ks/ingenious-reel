@@ -1,8 +1,13 @@
 use anyhow::Result;
 use clap::Parser;
 use ingenious_reel::{
-    orchestrator::runner::WorkflowRunner,
-    skills::{DetailLevel, TranscriptFormat, VideoOrchestrator, WorkflowSpec},
+    db::Database,
+    manifest::RunStatus,
+    media::{audio::extract_wav, downloader::YtDlpDownloader},
+    platform_config::PlatformConfig,
+    run_manager::RunManager,
+    skills::{DownloadOptions, VideoDownloader},
+    storage::StorageManager,
 };
 
 #[derive(Parser, Debug)]
@@ -20,13 +25,13 @@ struct Args {
     #[arg(long, default_value = "standard")]
     detail: String,
 
-    /// Comma-separated transcript formats: json,vtt,srt,txt
-    #[arg(long, default_value = "json,vtt")]
-    formats: String,
-
     /// Skip download (video already on disk).
     #[arg(long, default_value_t = false)]
     no_download: bool,
+
+    /// Skip audio extraction.
+    #[arg(long, default_value_t = false)]
+    no_audio: bool,
 
     /// Skip transcription.
     #[arg(long, default_value_t = false)]
@@ -39,52 +44,128 @@ struct Args {
     /// Skip intelligence report generation.
     #[arg(long, default_value_t = false)]
     no_intelligence: bool,
-}
 
-fn parse_detail(s: &str) -> DetailLevel {
-    match s.to_lowercase().as_str() {
-        "minimal" => DetailLevel::Minimal,
-        "low" => DetailLevel::Low,
-        "high" => DetailLevel::High,
-        _ => DetailLevel::Standard,
-    }
-}
-
-fn parse_formats(s: &str) -> Vec<TranscriptFormat> {
-    s.split(',')
-        .filter_map(|f| match f.trim().to_lowercase().as_str() {
-            "json" => Some(TranscriptFormat::Json),
-            "vtt" => Some(TranscriptFormat::Vtt),
-            "srt" => Some(TranscriptFormat::Srt),
-            "txt" => Some(TranscriptFormat::Txt),
-            _ => None,
-        })
-        .collect()
+    /// Resume an existing run by ID.
+    #[arg(long)]
+    resume: Option<String>,
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
     let args = Args::parse();
+    let cfg = PlatformConfig::from_env();
 
     ingenious_reel::logger::init(None);
 
-    let spec = WorkflowSpec {
-        include_download: !args.no_download,
-        include_transcription: !args.no_transcribe,
-        include_analysis: !args.no_analyze,
-        include_intelligence: !args.no_intelligence,
-        detail: parse_detail(&args.detail),
-        transcript_formats: parse_formats(&args.formats),
+    // ── Bootstrap storage and database ────────────────────────────────────────
+    let storage = StorageManager::from_config(&cfg);
+    storage.init()?;
+
+    let db = Database::open(&cfg.db_path()).await?;
+    let rm = RunManager::new(storage, db);
+
+    // ── Create (or load for resume) the run record ────────────────────────────
+    let mut manifest = match &args.resume {
+        Some(run_id) => rm
+            .load_run(run_id)
+            .await?
+            .ok_or_else(|| anyhow::anyhow!("run {run_id} not found"))?,
+        None => {
+            rm.create_run(&args.project, &args.url, &args.detail)
+                .await?
+        }
     };
 
-    let runner = WorkflowRunner::default();
-    let output = runner.run(&args.url, &spec).await?;
-
     println!("Project : {}", args.project);
-    println!("Run ID  : {}", output.run_id);
-    if let Some(path) = &output.report_path {
-        println!("Report  : {}", path.display());
+    println!("Run ID  : {}", manifest.run_id);
+
+    // Re-build a storage handle to resolve project-asset paths.
+    let storage2 = StorageManager::from_config(&cfg);
+    let project_dirs = storage2.create_project_dirs(&args.project)?;
+
+    // ── Download stage ────────────────────────────────────────────────────────
+    let mut video_path = None;
+
+    if !args.no_download {
+        let stage = RunManager::stage_started("download", "download");
+        rm.upsert_stage(&mut manifest, stage.clone()).await?;
+        rm.set_status(&mut manifest, RunStatus::Downloading).await?;
+
+        let dl = YtDlpDownloader::default();
+        let opts = DownloadOptions {
+            output_dir: project_dirs.videos.clone(),
+            format: None,
+            max_height: None,
+            cookie_file: None,
+            proxy: None,
+            resume: args.resume.is_some(),
+            max_retries: 2,
+            extract_captions: false,
+            metadata_only_on_error: false,
+        };
+
+        match dl.download(&args.url, &opts).await {
+            Ok(out) => {
+                println!(
+                    "Downloaded : {}",
+                    out.video_path
+                        .as_ref()
+                        .map(|p| p.display().to_string())
+                        .unwrap_or_default()
+                );
+                if let Some(title) = &out.metadata.title {
+                    println!("Title      : {title}");
+                }
+                if let Some(dur) = out.metadata.duration_secs {
+                    println!("Duration   : {dur:.1}s");
+                }
+                video_path = out.video_path.clone();
+                rm.upsert_stage(&mut manifest, RunManager::stage_completed(stage))
+                    .await?;
+                rm.set_status(&mut manifest, RunStatus::Downloaded).await?;
+            }
+            Err(e) => {
+                rm.upsert_stage(
+                    &mut manifest,
+                    RunManager::stage_failed(stage, &e.to_string()),
+                )
+                .await?;
+                rm.set_status(&mut manifest, RunStatus::Failed).await?;
+                return Err(e);
+            }
+        }
     }
+
+    // ── Audio extraction stage ────────────────────────────────────────────────
+    if !args.no_audio {
+        if let Some(ref vp) = video_path {
+            let stage = RunManager::stage_started("extract_audio", "extract_audio");
+            rm.upsert_stage(&mut manifest, stage.clone()).await?;
+            rm.set_status(&mut manifest, RunStatus::ExtractingAudio)
+                .await?;
+
+            match extract_wav(vp, &project_dirs.audio) {
+                Ok(wav_path) => {
+                    println!("Audio      : {}", wav_path.display());
+                    rm.upsert_stage(&mut manifest, RunManager::stage_completed(stage))
+                        .await?;
+                }
+                Err(e) => {
+                    rm.upsert_stage(
+                        &mut manifest,
+                        RunManager::stage_failed(stage, &e.to_string()),
+                    )
+                    .await?;
+                    rm.set_status(&mut manifest, RunStatus::Failed).await?;
+                    return Err(e);
+                }
+            }
+        }
+    }
+
+    // ── Mark completed ────────────────────────────────────────────────────────
+    rm.set_status(&mut manifest, RunStatus::Completed).await?;
+    println!("Status     : completed");
 
     Ok(())
 }
