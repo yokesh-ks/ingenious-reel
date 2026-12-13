@@ -31,7 +31,9 @@ mod tests {
     fn manifest_with_completed(names: &[&str]) -> RunManifest {
         RunManifest {
             run_id: "test-run".into(),
+            project_id: "default".into(),
             source_url: "https://example.com".into(),
+            video_id: None,
             status: RunStatus::Analyzing,
             created_at: "2026-01-01T00:00:00Z".into(),
             updated_at: "2026-01-01T00:00:00Z".into(),

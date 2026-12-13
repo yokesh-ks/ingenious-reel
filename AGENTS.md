@@ -108,6 +108,7 @@ Cargo.toml            — dependencies (serde, image, ffmpeg-next, tokio, sqlx�
 config.json           — example render configuration
 README.md
 output/               — git-ignored; baseline files and scratchpad
+data/                 — runtime data (git-ignored); see Storage layout below
 .agents/skills/       — project skills (all agents)
 .claude/skills/       — symlinks to .agents/skills/ (Claude Code only)
 ```
@@ -201,6 +202,39 @@ and register it in this file.
 - **No AI attribution** in commits or PR bodies.
 - **Output dir** (`output/`) is git-ignored; use it for baseline files,
   debug notes and scratchpad. Never check in generated render artefacts.
+
+## Storage layout
+
+Runtime data lives outside the repo under `IR_DATA_DIR` (default:
+`~/Library/Application Support/ingenious-reel` on macOS,
+`~/.local/share/ingenious-reel` on Linux).
+
+```
+IR_DATA_DIR/
+  ingenious-reel.db       ← global SQLite (projects, runs, stages, artifacts)
+  models/                 ← STT models shared across all projects
+  projects/
+    <project-slug>/
+      project.json        ← project name, created_at, run/video counts
+      assets/
+        videos/           ← source video + .info.json (keyed by video ID)
+        audio/            ← extracted WAV (keyed by video ID)
+        captions/         ← subtitle files
+      runs/
+        <run-id>/
+          manifest.json   ← run status, stages, artifact refs
+          run.log
+          frames/         ← extracted frames (run-specific)
+          transcripts/    ← whisper output
+          report/         ← report.md + report.json
+```
+
+Key rules:
+- Videos and audio are **project-level assets** — downloaded once, reused across runs.
+- Frames, transcripts, and reports are **run-level** — depend on run parameters.
+- Use `--project <slug>` on the `orchestrate` binary to route a run to a project.
+- Override the base path with `IR_DATA_DIR`, models with `IR_MODELS_DIR`,
+  and projects dir with `IR_PROJECTS_DIR`.
 
 ## Working agreements
 

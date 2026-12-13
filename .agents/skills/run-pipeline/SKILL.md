@@ -2,7 +2,7 @@
 name: run-pipeline
 description: "Use when testing or validating the full end-to-end orchestration pipeline: running the 'orchestrate' binary against a URL or fixture, checking that all stages complete, and confirming the run manifest and report are written correctly. Triggers include 'run the pipeline', 'end-to-end test', 'smoke test orchestrate', 'test full workflow', 'run orchestrate binary'."
 license: MIT
-compatibility: Requires yt-dlp, ffmpeg, and whisper-cli on PATH for a full run. A partial run (download only, or transcript only) is possible with --no-* flags. The SQLite database and run directory are created at IR_DATA_DIR (defaults to ~/.local/share/ingenious-reel).
+compatibility: Requires yt-dlp, ffmpeg, and whisper-cli on PATH for a full run. A partial run (download only, or transcript only) is possible with --no-* flags. The SQLite database and project directories are created at IR_DATA_DIR (defaults to ~/.local/share/ingenious-reel).
 ---
 
 # Run pipeline
@@ -18,6 +18,30 @@ whose dependencies are unavailable.
   `run-transcriber`, `run-analyzer`, or `run-intelligence`.
 - Fixing a bug in a stage: use `systematic-debugging`, not this skill.
 - Benchmarking: use `stt-benchmark` for STT comparisons.
+
+## Storage layout
+
+Each run is organised under a named project:
+
+```
+IR_DATA_DIR/
+  ingenious-reel.db
+  models/
+  projects/
+    <project>/
+      project.json
+      assets/
+        videos/      ← source video + .info.json (shared across runs)
+        audio/       ← extracted WAV (shared across runs)
+        captions/    ← subtitle files
+      runs/
+        <run-id>/
+          manifest.json
+          run.log
+          frames/
+          transcripts/
+          report/
+```
 
 ## Workflow
 
@@ -61,17 +85,19 @@ mkdir -p "$IR_DATA_DIR"
 cargo test -- --nocapture 2>&1 | tail -20
 ```
 
-All 103+ tests must pass. If any fail, use `systematic-debugging` before
+All tests must pass. If any fail, use `systematic-debugging` before
 continuing.
 
 ### 4. Run the orchestrate binary
 
 Pick a short video URL (< 2 minutes) or use a local fixture path.
+Use `--project` to name the project (default: `default`).
 
 **Full run:**
 ```bash
 ./target/release/orchestrate \
   --url "https://www.youtube.com/watch?v=<short-id>" \
+  --project my-project \
   --detail low
 ```
 
@@ -79,6 +105,7 @@ Pick a short video URL (< 2 minutes) or use a local fixture path.
 ```bash
 ./target/release/orchestrate \
   --url "https://www.youtube.com/watch?v=<short-id>" \
+  --project my-project \
   --detail low \
   --no-transcribe \
   --no-intelligence
@@ -88,23 +115,24 @@ Pick a short video URL (< 2 minutes) or use a local fixture path.
 ```bash
 ./target/release/orchestrate \
   --url "file://$(pwd)/output/fixtures/sample.mp4" \
+  --project test \
   --detail low \
   --no-transcribe \
   --no-intelligence
 ```
 
 Watch the output for per-stage progress lines. The binary should exit 0
-on success.
+on success and print the project name and run ID.
 
 ### 5. Verify the run manifest
 
 After the run, find the run directory and check the manifest:
 
 ```bash
-ls "$IR_DATA_DIR/runs/"
-# Identify the run UUID
-RUN_ID=$(ls "$IR_DATA_DIR/runs/" | head -1)
-cat "$IR_DATA_DIR/runs/$RUN_ID/manifest.json"
+PROJECT=my-project
+ls "$IR_DATA_DIR/projects/$PROJECT/runs/"
+RUN_ID=$(ls "$IR_DATA_DIR/projects/$PROJECT/runs/" | head -1)
+cat "$IR_DATA_DIR/projects/$PROJECT/runs/$RUN_ID/manifest.json"
 ```
 
 Verify:
@@ -112,6 +140,7 @@ Verify:
 | Field | Expected |
 | --- | --- |
 | `status` | `"completed"` |
+| `project_id` | matches `--project` value |
 | `stages` | Non-empty; each executed stage has `status: "completed"` |
 | `artifacts` | At least one entry per completed stage |
 | `hardware_profile` | `"low"`, `"medium"` or `"high"` |
@@ -121,20 +150,14 @@ Verify:
 Check that each stage's output directory is non-empty:
 
 ```bash
-# After download stage:
-ls "$IR_DATA_DIR/runs/$RUN_ID/video/"
+# Shared project assets (download stage):
+ls "$IR_DATA_DIR/projects/$PROJECT/assets/videos/"
+ls "$IR_DATA_DIR/projects/$PROJECT/assets/audio/"
 
-# After audio extraction:
-ls "$IR_DATA_DIR/runs/$RUN_ID/audio/"
-
-# After frame extraction (if analysis ran):
-ls "$IR_DATA_DIR/runs/$RUN_ID/frames/"
-
-# After transcription (if ran):
-ls "$IR_DATA_DIR/runs/$RUN_ID/transcripts/"
-
-# After intelligence (if ran):
-ls "$IR_DATA_DIR/runs/$RUN_ID/report/"
+# Run-specific outputs:
+ls "$IR_DATA_DIR/projects/$PROJECT/runs/$RUN_ID/frames/"
+ls "$IR_DATA_DIR/projects/$PROJECT/runs/$RUN_ID/transcripts/"
+ls "$IR_DATA_DIR/projects/$PROJECT/runs/$RUN_ID/report/"
 ```
 
 ### 7. Test resume
@@ -145,6 +168,7 @@ Stop a run mid-way and resume it. The easiest way is to run with
 ```bash
 ./target/release/orchestrate \
   --url <same-url> \
+  --project my-project \
   --resume "$RUN_ID" \
   --detail low
 ```
@@ -159,6 +183,7 @@ Write `output/scratchpad/pipeline-run.md`:
 ```markdown
 # Pipeline run: <date>
 
+- Project: <project>
 - Run ID: <UUID>
 - URL: <url>
 - Detail level: low
@@ -179,7 +204,7 @@ Write `output/scratchpad/pipeline-run.md`:
 
 - `cargo test` passes (exit 0, 0 failures).
 - Orchestrate binary exits 0 for the chosen run scope.
-- Manifest `status` is `"completed"`.
+- Manifest `status` is `"completed"` and `project_id` is set.
 - Result written to `output/scratchpad/pipeline-run.md`.
 
 Run `verify-before-done` before claiming the pipeline works.

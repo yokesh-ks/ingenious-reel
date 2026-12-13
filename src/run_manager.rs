@@ -16,24 +16,29 @@ impl RunManager {
         Self { storage, db }
     }
 
-    /// Create a new run: assign UUID, write SQLite record, create directories, write manifest.
+    /// Create a new run under a project: assign UUID, write SQLite record,
+    /// create directories, write manifest.
     pub async fn create_run(
         &self,
+        project_id: &str,
         source_url: &str,
         hardware_profile: &str,
     ) -> Result<RunManifest, InfrastructureError> {
         let run_id = Uuid::new_v4().to_string();
         let manifest = RunManifest::new(
             run_id.clone(),
+            project_id.to_owned(),
             source_url.to_owned(),
             hardware_profile.to_owned(),
         );
 
+        self.db.ensure_project(project_id, project_id).await?;
         self.db.insert_run(&manifest).await?;
-        self.storage.create_run_dirs(&run_id)?;
+        self.storage.create_project_dirs(project_id)?;
+        self.storage.create_run_dirs(project_id, &run_id)?;
         self.storage.write_manifest(&manifest)?;
 
-        tracing::info!(run_id, "created run");
+        tracing::info!(run_id, project_id, "created run");
         Ok(manifest)
     }
 
@@ -60,7 +65,6 @@ impl RunManager {
         stage: StageRecord,
     ) -> Result<(), InfrastructureError> {
         self.db.upsert_stage(&manifest.run_id, &stage).await?;
-        // Update or insert the stage in the in-memory manifest.
         if let Some(existing) = manifest
             .stages
             .iter_mut()
@@ -134,8 +138,8 @@ mod tests {
             models: crate::platform_config::ModelsConfig {
                 dir: data_dir.join("models"),
             },
-            runs: crate::platform_config::RunsConfig {
-                dir: data_dir.join("runs"),
+            projects: crate::platform_config::ProjectsConfig {
+                dir: data_dir.join("projects"),
                 keep_days: 30,
             },
             log_level: "warn".into(),
@@ -152,13 +156,16 @@ mod tests {
     async fn create_run_persists_manifest() {
         let tmp = tempdir().unwrap();
         let rm = make_manager(tmp.path()).await;
-        let m = rm.create_run("https://x.com/v", "low").await.unwrap();
+        let m = rm
+            .create_run("default", "https://x.com/v", "low")
+            .await
+            .unwrap();
         assert!(!m.run_id.is_empty());
+        assert_eq!(m.project_id, "default");
         assert_eq!(m.status, RunStatus::Created);
-        // Manifest file should exist.
         let path = tmp
             .path()
-            .join("data/runs")
+            .join("data/projects/default/runs")
             .join(&m.run_id)
             .join("manifest.json");
         assert!(path.exists(), "manifest.json should be written");
@@ -168,11 +175,13 @@ mod tests {
     async fn set_status_updates_db_and_file() {
         let tmp = tempdir().unwrap();
         let rm = make_manager(tmp.path()).await;
-        let mut m = rm.create_run("https://x.com/v", "low").await.unwrap();
+        let mut m = rm
+            .create_run("default", "https://x.com/v", "low")
+            .await
+            .unwrap();
         rm.set_status(&mut m, RunStatus::Downloading).await.unwrap();
         assert_eq!(m.status, RunStatus::Downloading);
 
-        // Verify persisted status.
         let loaded = rm.load_run(&m.run_id).await.unwrap().unwrap();
         assert_eq!(loaded.status, RunStatus::Downloading);
     }

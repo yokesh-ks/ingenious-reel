@@ -65,12 +65,46 @@ pub struct ArtifactRef {
     pub checksum: Option<String>,
 }
 
-// ── Root manifest ─────────────────────────────────────────────────────────────
+// ── Project manifest ──────────────────────────────────────────────────────────
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProjectManifest {
+    pub project_id: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+    pub run_count: u32,
+    pub video_count: u32,
+}
+
+impl ProjectManifest {
+    pub fn new(project_id: String, name: String) -> Self {
+        let now = iso_now();
+        Self {
+            project_id,
+            name,
+            description: None,
+            created_at: now.clone(),
+            updated_at: now,
+            run_count: 0,
+            video_count: 0,
+        }
+    }
+
+    pub fn touch(&mut self) {
+        self.updated_at = iso_now();
+    }
+}
+
+// ── Run manifest ──────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RunManifest {
     pub run_id: String,
+    pub project_id: String,
     pub source_url: String,
+    pub video_id: Option<String>,
     pub status: RunStatus,
     pub created_at: String,
     pub updated_at: String,
@@ -80,11 +114,18 @@ pub struct RunManifest {
 }
 
 impl RunManifest {
-    pub fn new(run_id: String, source_url: String, hardware_profile: String) -> Self {
+    pub fn new(
+        run_id: String,
+        project_id: String,
+        source_url: String,
+        hardware_profile: String,
+    ) -> Self {
         let now = iso_now();
         Self {
             run_id,
+            project_id,
             source_url,
+            video_id: None,
             status: RunStatus::Created,
             created_at: now.clone(),
             updated_at: now,
@@ -159,10 +200,22 @@ fn is_leap(y: u32) -> bool {
 
 // ── SQLite schema ─────────────────────────────────────────────────────────────
 
+pub const SQL_CREATE_PROJECTS: &str = r#"
+CREATE TABLE IF NOT EXISTS projects (
+    id              TEXT PRIMARY KEY,
+    name            TEXT NOT NULL,
+    description     TEXT,
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL
+);
+"#;
+
 pub const SQL_CREATE_RUNS: &str = r#"
 CREATE TABLE IF NOT EXISTS runs (
     id              TEXT PRIMARY KEY,
+    project_id      TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     source_url      TEXT NOT NULL,
+    video_id        TEXT,
     status          TEXT NOT NULL DEFAULT 'created',
     created_at      TEXT NOT NULL,
     updated_at      TEXT NOT NULL,
@@ -226,9 +279,24 @@ mod tests {
 
     #[test]
     fn manifest_new_has_created_status() {
-        let m = RunManifest::new("r1".into(), "https://example.com/v".into(), "low".into());
+        let m = RunManifest::new(
+            "r1".into(),
+            "my-project".into(),
+            "https://example.com/v".into(),
+            "low".into(),
+        );
         assert_eq!(m.status, RunStatus::Created);
         assert_eq!(m.run_id, "r1");
+        assert_eq!(m.project_id, "my-project");
+        assert!(m.video_id.is_none());
+    }
+
+    #[test]
+    fn project_manifest_new() {
+        let p = ProjectManifest::new("my-project".into(), "My Project".into());
+        assert_eq!(p.project_id, "my-project");
+        assert_eq!(p.run_count, 0);
+        assert_eq!(p.video_count, 0);
     }
 
     #[test]

@@ -9,7 +9,7 @@ pub struct PlatformConfig {
     pub data_dir: PathBuf,
     pub log_level: String,
     pub models: ModelsConfig,
-    pub runs: RunsConfig,
+    pub projects: ProjectsConfig,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -20,7 +20,7 @@ pub struct ModelsConfig {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
-pub struct RunsConfig {
+pub struct ProjectsConfig {
     pub dir: PathBuf,
     pub keep_days: u32,
 }
@@ -33,8 +33,8 @@ impl Default for PlatformConfig {
             models: ModelsConfig {
                 dir: data_dir.join("models"),
             },
-            runs: RunsConfig {
-                dir: data_dir.join("runs"),
+            projects: ProjectsConfig {
+                dir: data_dir.join("projects"),
                 keep_days: 30,
             },
             data_dir,
@@ -50,10 +50,10 @@ impl Default for ModelsConfig {
     }
 }
 
-impl Default for RunsConfig {
+impl Default for ProjectsConfig {
     fn default() -> Self {
         Self {
-            dir: default_data_dir().join("runs"),
+            dir: default_data_dir().join("projects"),
             keep_days: 30,
         }
     }
@@ -68,7 +68,7 @@ fn default_data_dir() -> PathBuf {
 impl PlatformConfig {
     /// Load from a TOML file, falling back to defaults for any missing keys.
     /// Environment variables override file values:
-    ///   IR_DATA_DIR, IR_LOG_LEVEL, IR_MODELS_DIR, IR_RUNS_DIR
+    ///   IR_DATA_DIR, IR_LOG_LEVEL, IR_MODELS_DIR, IR_PROJECTS_DIR
     pub fn load(path: impl AsRef<Path>) -> anyhow::Result<Self> {
         let raw = std::fs::read_to_string(path.as_ref()).unwrap_or_default();
         let mut cfg: PlatformConfig =
@@ -86,7 +86,10 @@ impl PlatformConfig {
 
     fn apply_env_overrides(&mut self) {
         if let Ok(v) = std::env::var("IR_DATA_DIR") {
-            self.data_dir = PathBuf::from(v);
+            self.data_dir = PathBuf::from(&v);
+            // Re-anchor sub-dirs to the new data_dir unless overridden below.
+            self.models.dir = PathBuf::from(&v).join("models");
+            self.projects.dir = PathBuf::from(&v).join("projects");
         }
         if let Ok(v) = std::env::var("IR_LOG_LEVEL") {
             self.log_level = v;
@@ -94,13 +97,13 @@ impl PlatformConfig {
         if let Ok(v) = std::env::var("IR_MODELS_DIR") {
             self.models.dir = PathBuf::from(v);
         }
-        if let Ok(v) = std::env::var("IR_RUNS_DIR") {
-            self.runs.dir = PathBuf::from(v);
+        if let Ok(v) = std::env::var("IR_PROJECTS_DIR") {
+            self.projects.dir = PathBuf::from(v);
         }
     }
 
     pub fn db_path(&self) -> PathBuf {
-        self.data_dir.join("runs.db")
+        self.data_dir.join("ingenious-reel.db")
     }
 }
 
@@ -113,8 +116,8 @@ mod tests {
         let cfg = PlatformConfig::default();
         assert!(cfg.data_dir.to_str().unwrap().contains("ingenious-reel"));
         assert!(cfg.models.dir.starts_with(&cfg.data_dir));
-        assert!(cfg.runs.dir.starts_with(&cfg.data_dir));
-        assert_eq!(cfg.runs.keep_days, 30);
+        assert!(cfg.projects.dir.starts_with(&cfg.data_dir));
+        assert_eq!(cfg.projects.keep_days, 30);
     }
 
     #[test]
@@ -124,13 +127,28 @@ log_level = "debug"
 "#;
         let cfg: PlatformConfig = toml::from_str(raw).unwrap();
         assert_eq!(cfg.log_level, "debug");
-        // keep_days should still be default
-        assert_eq!(cfg.runs.keep_days, 30);
+        assert_eq!(cfg.projects.keep_days, 30);
     }
 
     #[test]
     fn db_path_is_inside_data_dir() {
         let cfg = PlatformConfig::default();
         assert!(cfg.db_path().starts_with(&cfg.data_dir));
+    }
+
+    #[test]
+    fn ir_data_dir_env_re_anchors_subdirs() {
+        std::env::set_var("IR_DATA_DIR", "/tmp/ir-test");
+        let cfg = PlatformConfig::from_env();
+        assert_eq!(cfg.data_dir, std::path::PathBuf::from("/tmp/ir-test"));
+        assert_eq!(
+            cfg.models.dir,
+            std::path::PathBuf::from("/tmp/ir-test/models")
+        );
+        assert_eq!(
+            cfg.projects.dir,
+            std::path::PathBuf::from("/tmp/ir-test/projects")
+        );
+        std::env::remove_var("IR_DATA_DIR");
     }
 }

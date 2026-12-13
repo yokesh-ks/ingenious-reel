@@ -4,7 +4,8 @@
 use crate::error::DatabaseError;
 use crate::manifest::{
     ArtifactRef, RunManifest, RunStatus, StageRecord, StageStatus, SQL_CREATE_ARTIFACTS,
-    SQL_CREATE_MODELS, SQL_CREATE_RUNS, SQL_CREATE_STAGES, SQL_CREATE_TRANSCRIPT_SEGMENTS,
+    SQL_CREATE_MODELS, SQL_CREATE_PROJECTS, SQL_CREATE_RUNS, SQL_CREATE_STAGES,
+    SQL_CREATE_TRANSCRIPT_SEGMENTS,
 };
 use sqlx::{sqlite::SqliteConnectOptions, Pool, Row, Sqlite, SqlitePool};
 use std::path::Path;
@@ -39,6 +40,7 @@ impl Database {
 
     async fn migrate(&self) -> Result<(), DatabaseError> {
         for sql in [
+            SQL_CREATE_PROJECTS,
             SQL_CREATE_RUNS,
             SQL_CREATE_STAGES,
             SQL_CREATE_ARTIFACTS,
@@ -56,15 +58,34 @@ impl Database {
         Ok(())
     }
 
+    // ── Project CRUD ──────────────────────────────────────────────────────────
+
+    /// Upsert a project row (insert if not exists, ignore if already present).
+    pub async fn ensure_project(&self, project_id: &str, name: &str) -> Result<(), DatabaseError> {
+        let now = crate::manifest::iso_now();
+        sqlx::query(
+            "INSERT INTO projects (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)\n             ON CONFLICT(id) DO NOTHING",
+        )
+        .bind(project_id)
+        .bind(name)
+        .bind(&now)
+        .bind(&now)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
     // ── Run CRUD ──────────────────────────────────────────────────────────────
 
     pub async fn insert_run(&self, m: &RunManifest) -> Result<(), DatabaseError> {
         sqlx::query(
-            "INSERT INTO runs (id, source_url, status, created_at, updated_at, hardware_profile)
-             VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO runs (id, project_id, source_url, video_id, status, created_at, updated_at, hardware_profile)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(&m.run_id)
+        .bind(&m.project_id)
         .bind(&m.source_url)
+        .bind(&m.video_id)
         .bind(m.status.to_string())
         .bind(&m.created_at)
         .bind(&m.updated_at)
@@ -90,10 +111,13 @@ impl Database {
     }
 
     pub async fn get_run(&self, run_id: &str) -> Result<Option<RunManifest>, DatabaseError> {
-        let row = sqlx::query("SELECT id, source_url, status, created_at, updated_at, hardware_profile FROM runs WHERE id = ?")
-            .bind(run_id)
-            .fetch_optional(&self.pool)
-            .await?;
+        let row = sqlx::query(
+            "SELECT id, project_id, source_url, video_id, status, created_at, updated_at, hardware_profile
+             FROM runs WHERE id = ?",
+        )
+        .bind(run_id)
+        .fetch_optional(&self.pool)
+        .await?;
 
         let Some(row) = row else { return Ok(None) };
 
@@ -104,7 +128,9 @@ impl Database {
 
         Ok(Some(RunManifest {
             run_id: row.try_get("id").unwrap_or_default(),
+            project_id: row.try_get("project_id").unwrap_or_default(),
             source_url: row.try_get("source_url").unwrap_or_default(),
+            video_id: row.try_get("video_id").ok().flatten(),
             status,
             created_at: row.try_get("created_at").unwrap_or_default(),
             updated_at: row.try_get("updated_at").unwrap_or_default(),
@@ -285,21 +311,37 @@ mod tests {
         Database::open_memory().await.unwrap()
     }
 
+    async fn project_row(db: &Database) {
+        sqlx::query("INSERT INTO projects (id, name, created_at, updated_at) VALUES ('default', 'Default', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')").execute(&db.pool).await.unwrap();
+    }
+
     #[tokio::test]
     async fn migration_creates_tables() {
         let db = open_test_db().await;
-        // If migration succeeded, insert_run should not fail.
-        let m = RunManifest::new("r1".into(), "https://x.com".into(), "low".into());
+        project_row(&db).await;
+        let m = RunManifest::new(
+            "r1".into(),
+            "default".into(),
+            "https://x.com".into(),
+            "low".into(),
+        );
         db.insert_run(&m).await.unwrap();
     }
 
     #[tokio::test]
     async fn run_insert_and_get() {
         let db = open_test_db().await;
-        let m = RunManifest::new("r2".into(), "https://example.com/v".into(), "medium".into());
+        project_row(&db).await;
+        let m = RunManifest::new(
+            "r2".into(),
+            "default".into(),
+            "https://example.com/v".into(),
+            "medium".into(),
+        );
         db.insert_run(&m).await.unwrap();
         let fetched = db.get_run("r2").await.unwrap().unwrap();
         assert_eq!(fetched.run_id, "r2");
+        assert_eq!(fetched.project_id, "default");
         assert_eq!(fetched.hardware_profile, "medium");
         assert_eq!(fetched.status, RunStatus::Created);
     }
@@ -307,7 +349,13 @@ mod tests {
     #[tokio::test]
     async fn stage_upsert_and_get() {
         let db = open_test_db().await;
-        let m = RunManifest::new("r3".into(), "https://x.com".into(), "high".into());
+        project_row(&db).await;
+        let m = RunManifest::new(
+            "r3".into(),
+            "default".into(),
+            "https://x.com".into(),
+            "high".into(),
+        );
         db.insert_run(&m).await.unwrap();
 
         let stage = StageRecord {
@@ -328,13 +376,19 @@ mod tests {
     #[tokio::test]
     async fn artifact_insert_and_get() {
         let db = open_test_db().await;
-        let m = RunManifest::new("r4".into(), "https://x.com".into(), "low".into());
+        project_row(&db).await;
+        let m = RunManifest::new(
+            "r4".into(),
+            "default".into(),
+            "https://x.com".into(),
+            "low".into(),
+        );
         db.insert_run(&m).await.unwrap();
 
         let art = ArtifactRef {
             artifact_id: "a1".into(),
             artifact_type: "video".into(),
-            path: "/runs/r4/video/file.mp4".into(),
+            path: "/projects/default/assets/videos/file.mp4".into(),
             size_bytes: Some(1024 * 1024),
             checksum: None,
         };

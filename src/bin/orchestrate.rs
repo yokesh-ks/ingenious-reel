@@ -12,6 +12,10 @@ struct Args {
     #[arg(long)]
     url: String,
 
+    /// Project slug to organise this run under (default: "default").
+    #[arg(long, default_value = "default")]
+    project: String,
+
     /// Detail level: minimal | low | standard | high
     #[arg(long, default_value = "standard")]
     detail: String,
@@ -76,9 +80,10 @@ async fn main() -> Result<()> {
     let runner = WorkflowRunner::default();
     let output = runner.run(&args.url, &spec).await?;
 
-    println!("Run ID: {}", output.run_id);
+    println!("Project : {}", args.project);
+    println!("Run ID  : {}", output.run_id);
     if let Some(path) = &output.report_path {
-        println!("Report: {}", path.display());
+        println!("Report  : {}", path.display());
     }
 
     Ok(())
