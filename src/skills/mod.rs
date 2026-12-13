@@ -19,6 +19,14 @@ pub struct VideoMetadata {
     pub upload_date: Option<String>,
     pub description: Option<String>,
     pub ext: Option<String>,
+    pub chapters: Vec<MetadataChapter>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct MetadataChapter {
+    pub start_secs: f64,
+    pub end_secs: Option<f64>,
+    pub title: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -26,12 +34,27 @@ pub struct DownloadOptions {
     pub output_dir: PathBuf,
     pub format: Option<String>,
     pub max_height: Option<u32>,
+    /// Path to a Netscape-format cookies file for age-restricted/private videos.
+    pub cookie_file: Option<PathBuf>,
+    /// HTTP proxy URL passed to yt-dlp for geo-restricted content.
+    pub proxy: Option<String>,
+    /// Resume a partial download (-c / --continue).
+    pub resume: bool,
+    /// Maximum retry attempts on transient failure (0 = no retries).
+    pub max_retries: u32,
+    /// Extract automatic captions for TR-01 fallback.
+    pub extract_captions: bool,
+    /// Return metadata only on download failure rather than propagating the error.
+    pub metadata_only_on_error: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DownloadOutput {
-    pub video_path: PathBuf,
+    /// None when metadata_only_on_error triggered and the download failed.
+    pub video_path: Option<PathBuf>,
     pub metadata: VideoMetadata,
+    /// Paths to downloaded caption/subtitle files, keyed by language tag.
+    pub caption_paths: Vec<(String, PathBuf)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

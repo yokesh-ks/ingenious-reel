@@ -71,6 +71,7 @@ fn parse_ffprobe_json(json: &serde_json::Value, path: &Path) -> VideoMetadata {
         upload_date: None,
         description: None,
         ext,
+        chapters: vec![],
     }
 }
 

@@ -305,6 +305,19 @@ Near-duplicate removal: perceptual hash comparison between adjacent frames befor
 | DL-03 | Extract full metadata via ffprobe; write `metadata.json` | P1 |
 | DL-04 | Validate download integrity before proceeding | P1 |
 | DL-05 | Report clear error on inaccessible videos | P1 |
+| DL-06 | Support YouTube Shorts (SABR streaming) via yt-dlp ≥ 2025.01 | P1 |
+| DL-07 | Declare minimum yt-dlp version (`2025.01`) in `AGENTS.md` and install script | P1 |
+| DL-08 | Detect yt-dlp version at startup; emit compatibility warning if below minimum | P1 |
+| DL-09 | Document Python 3.11+ requirement (required by yt-dlp ≥ 2025) | P1 |
+| DL-10 | Auto-detect yt-dlp binary via `which`; fall back to common install paths | P1 |
+| DL-11 | Graceful degradation: return metadata-only result when full download fails | P1 |
+| DL-12 | Cookie file support (`--cookies`) for age-restricted and private videos | P2 |
+| DL-13 | Proxy support (`--proxy`) for geo-restricted content | P2 |
+| DL-15 | Resume partial downloads (`-c` / `--continue`) | P2 |
+| DL-16 | Retry with exponential backoff on transient failures | P2 |
+| DL-18 | Verify download integrity by comparing actual vs expected duration | P2 |
+| DL-19 | Extract chapter markers from video metadata | P2 |
+| DL-21 | Extract automatic captions (`--write-auto-subs`) for TR-01 fallback | P2 |
 
 ### Transcription (TR)
 

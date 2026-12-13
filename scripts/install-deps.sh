@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
 # install-deps.sh — install system dependencies for ingenious-reel
 # Supports: macOS (Homebrew), Debian/Ubuntu, Fedora/RHEL, Arch, openSUSE
+#
+# Runtime requirements for video-downloader skill (DL-06..DL-09):
+#   - Python 3.11+  (required by yt-dlp ≥ 2025.01)
+#   - yt-dlp ≥ 2025.01  (required for YouTube Shorts / SABR streaming)
 set -euo pipefail
 
-PACKAGES_BREW="ffmpeg pkgconf"
-PACKAGES_APT="ffmpeg pkg-config libavcodec-dev libavformat-dev libavutil-dev libavfilter-dev libavdevice-dev libswscale-dev libswresample-dev"
-PACKAGES_DNF="ffmpeg-free ffmpeg-free-devel pkgconf-pkg-config"
-PACKAGES_PACMAN="ffmpeg pkgconf"
-PACKAGES_ZYPPER="ffmpeg pkgconf"
+PACKAGES_BREW="ffmpeg pkgconf python@3.11"
+PACKAGES_APT="ffmpeg pkg-config libavcodec-dev libavformat-dev libavutil-dev libavfilter-dev libavdevice-dev libswscale-dev libswresample-dev python3.11 python3.11-venv"
+PACKAGES_DNF="ffmpeg-free ffmpeg-free-devel pkgconf-pkg-config python3.11"
+PACKAGES_PACMAN="ffmpeg pkgconf python311"
+PACKAGES_ZYPPER="ffmpeg pkgconf python311"
+
+# Minimum yt-dlp version for YouTube Shorts (SABR) support
+YTDLP_MIN="2025.01.01"
 
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -25,6 +32,67 @@ check_rust() {
         exit 1
     fi
     info "Rust $(rustc --version | cut -d' ' -f2) found."
+}
+
+check_python311() {
+    # Accept python3.11 or any python3 that is 3.11+
+    local py=""
+    for candidate in python3.11 python3.12 python3.13 python3; do
+        if command -v "${candidate}" &>/dev/null; then
+            local ver
+            ver="$("${candidate}" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")'  2>/dev/null || true)"
+            local major minor
+            major="${ver%%.*}"
+            minor="${ver#*.}"
+            if [[ "${major}" -ge 3 && "${minor}" -ge 11 ]]; then
+                py="${candidate}"
+                break
+            fi
+        fi
+    done
+
+    if [[ -z "${py}" ]]; then
+        warn "Python 3.11+ not found. yt-dlp ≥ 2025.01 requires Python 3.11+."
+        warn "Install Python 3.11 and re-run this script, or yt-dlp will fall back to an older version without YouTube Shorts support."
+        return 1
+    fi
+    info "Python $("${py}" --version 2>&1) found at $(command -v "${py}")."
+    return 0
+}
+
+install_ytdlp() {
+    # Find a suitable pip / pipx for installing yt-dlp.
+    local py=""
+    for candidate in python3.11 python3.12 python3.13 python3; do
+        if command -v "${candidate}" &>/dev/null; then
+            local ver
+            ver="$("${candidate}" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")'  2>/dev/null || true)"
+            local major minor
+            major="${ver%%.*}"
+            minor="${ver#*.}"
+            if [[ "${major}" -ge 3 && "${minor}" -ge 11 ]]; then
+                py="${candidate}"
+                break
+            fi
+        fi
+    done
+
+    if [[ -z "${py}" ]]; then
+        warn "Skipping yt-dlp install — Python 3.11+ not available."
+        return
+    fi
+
+    info "Installing yt-dlp via ${py} -m pip ..."
+    if "${py}" -m pip install --upgrade --quiet "yt-dlp>=${YTDLP_MIN}" 2>/dev/null; then
+        info "yt-dlp $(yt-dlp --version 2>/dev/null || echo '(version unknown)') installed."
+    else
+        warn "pip install failed. Trying pipx..."
+        if command -v pipx &>/dev/null; then
+            pipx install "yt-dlp>=${YTDLP_MIN}" || warn "pipx install failed. Install yt-dlp manually: ${py} -m pip install 'yt-dlp>=${YTDLP_MIN}'"
+        else
+            warn "Could not install yt-dlp automatically. Run: ${py} -m pip install 'yt-dlp>=${YTDLP_MIN}'"
+        fi
+    fi
 }
 
 install_macos() {
@@ -61,17 +129,9 @@ install_macos() {
 
 install_debian() {
     info "Debian/Ubuntu detected."
-    if ! dpkg -l ffmpeg &>/dev/null 2>&1; then
-        info "Updating apt and installing packages..."
-        sudo apt-get update -qq
-        # shellcheck disable=SC2086
-        sudo apt-get install -y ${PACKAGES_APT}
-    else
-        info "ffmpeg already installed."
-        # Ensure dev headers are present
-        # shellcheck disable=SC2086
-        sudo apt-get install -y ${PACKAGES_APT}
-    fi
+    sudo apt-get update -qq
+    # shellcheck disable=SC2086
+    sudo apt-get install -y ${PACKAGES_APT}
 }
 
 install_fedora() {
@@ -130,6 +190,30 @@ detect_and_install() {
     esac
 }
 
+verify_ytdlp() {
+    if ! command -v yt-dlp &>/dev/null; then
+        warn "yt-dlp not found in PATH. YouTube Shorts (SABR) will not work."
+        warn "Install manually: python3.11 -m pip install 'yt-dlp>=${YTDLP_MIN}'"
+        return
+    fi
+
+    local ver
+    ver="$(yt-dlp --version 2>/dev/null || true)"
+    info "yt-dlp ${ver} found."
+
+    # Version format is YYYY.MM.DD — compare lexicographically after stripping dots.
+    local ver_norm min_norm
+    ver_norm="${ver//.}"
+    min_norm="${YTDLP_MIN//.}"
+    if [[ "${ver_norm}" < "${min_norm}" ]]; then
+        warn "yt-dlp ${ver} is below the minimum required version ${YTDLP_MIN}."
+        warn "YouTube Shorts (SABR streaming) will not work."
+        warn "Upgrade: python3.11 -m pip install --upgrade 'yt-dlp>=${YTDLP_MIN}'"
+    else
+        info "yt-dlp version OK (≥ ${YTDLP_MIN})."
+    fi
+}
+
 verify() {
     info "Verifying installation..."
 
@@ -149,6 +233,9 @@ verify() {
         warn "On Debian/Ubuntu, run: sudo apt-get install libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev libavfilter-dev libavdevice-dev"
     fi
 
+    check_python311 || true
+    verify_ytdlp
+
     info "All dependencies installed. Build with:"
     echo "    cargo build --release"
 }
@@ -159,6 +246,7 @@ main() {
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     check_rust
     detect_and_install
+    install_ytdlp
     verify
 }
 
